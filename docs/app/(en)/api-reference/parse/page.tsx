@@ -24,6 +24,26 @@ const isUser = typedStruct<User>()({ id: isString, name: isString });
 const userResult = safeJsonParse('{"id":"1","name":"Ada"}', isUser);
 // JSON is decoded to unknown, then validated without coercion.`;
 
+const guardErrorSample = `// Guard returns false: tagged failure result.
+safeParse(isString, 123);
+// { valid: false }
+
+const parseString = safeParseWith(isString);
+parseString(123);
+// { valid: false }
+
+// Guard throws: the thrown value propagates to the caller.
+safeParse((value): value is string => {
+  throw new Error('guard failed');
+}, 'hello');
+// throws Error('guard failed')
+
+const parseThrowing = safeParseWith((value): value is string => {
+  throw 'non-Error failure';
+});
+parseThrowing('hello');
+// throws 'non-Error failure'`;
+
 const errorBoundarySample = `// Malformed JSON: JSON.parse fails, the error is caught.
 safeJsonParse('{"broken":', isUser);
 // { valid: false }
@@ -53,6 +73,21 @@ export default function ParsePage() {
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
+          <Heading variant='h2'>
+            safeParse and safeParseWith guard-error behavior
+          </Heading>
+          <Paragraph>
+            When the supplied guard returns false, both safeParse and
+            safeParseWith return {'{ valid: false }'}. Neither helper catches
+            exceptions thrown by the guard itself: any thrown value (including
+            non-Error values) propagates directly to the caller instead of being
+            converted into {'{ valid: false }'}.
+          </Paragraph>
+        </Stack>
+        <CodeBlock code={guardErrorSample} language='ts' />
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
           <Heading variant='h2'>safeJsonParse error boundaries</Heading>
           <Paragraph>
             Only JSON decoding errors are caught. Malformed JSON text that
@@ -62,8 +97,8 @@ export default function ParsePage() {
             not turned into a string to satisfy the guard.
           </Paragraph>
           <Paragraph>
-            The guard is called outside the decoding try/catch, so an
-            exception thrown by the supplied guard is not converted to{' '}
+            The guard is called outside the decoding try/catch, so an exception
+            thrown by the supplied guard is not converted to{' '}
             {'{ valid: false }'}; it propagates to the caller. Wrap the call in
             your own try/catch only if your guard can throw.
           </Paragraph>
