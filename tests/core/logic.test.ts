@@ -58,6 +58,56 @@ describe('and', () => {
       )('value')
     ).toBe(false);
   });
+
+  it('propagates errors thrown by precondition without invoking condition', () => {
+    const failure = new Error('precondition failed');
+    const precondition = jest.fn(() => {
+      throw failure;
+    });
+    const condition = jest.fn(() => true);
+
+    const combined = and(
+      define<unknown>(precondition),
+      predicateToRefine<unknown>(condition)
+    );
+
+    let thrown: unknown;
+
+    try {
+      combined('value');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(precondition).toHaveBeenCalledTimes(1);
+    expect(condition).not.toHaveBeenCalled();
+  });
+
+  it('propagates non-Error thrown by condition when precondition passes', () => {
+    const failure = { code: 'E_CONDITION' };
+    const precondition = jest.fn((x: unknown): x is string => typeof x === 'string');
+    const condition = jest.fn(() => {
+      throw failure;
+    });
+
+    const combined = and(
+      define<string>(precondition),
+      predicateToRefine<string>(condition)
+    );
+
+    let thrown: unknown;
+
+    try {
+      combined('value');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(precondition).toHaveBeenCalledTimes(1);
+    expect(condition).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('andAll', () => {
@@ -109,6 +159,65 @@ describe('andAll', () => {
 
     expect(guard({ kind: 'call', expression: 'run' })).toBe(true);
     expect(isRunnable).toHaveBeenCalledTimes(1);
+  });
+
+  it('propagates errors thrown by precondition without invoking refinements', () => {
+    const failure = new Error('precondition failed');
+    const precondition = jest.fn(() => {
+      throw failure;
+    });
+    const first = jest.fn(() => true);
+    const second = jest.fn(() => true);
+
+    const guard = andAll(
+      define<unknown>(precondition),
+      predicateToRefine<unknown>(first),
+      predicateToRefine<unknown>(second)
+    );
+
+    let thrown: unknown;
+
+    try {
+      guard('value');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(precondition).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('propagates non-Error thrown by intermediate refinement and skips later ones', () => {
+    const failure = { reason: 'intermediate failed' };
+    const precondition = jest.fn((x: unknown): x is number => typeof x === 'number');
+    const first = jest.fn((n: number) => n > 0);
+    const second = jest.fn(() => {
+      throw failure;
+    });
+    const third = jest.fn(() => true);
+
+    const guard = andAll(
+      define<number>(precondition),
+      predicateToRefine<number>(first),
+      predicateToRefine<number>(second),
+      predicateToRefine<number>(third)
+    );
+
+    let thrown: unknown;
+
+    try {
+      guard(10);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(precondition).toHaveBeenCalledTimes(1);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(third).not.toHaveBeenCalled();
   });
 });
 
