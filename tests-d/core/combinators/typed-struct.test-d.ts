@@ -1,4 +1,4 @@
-import { expectAssignable, expectType } from 'tsd';
+import { expectAssignable, expectError, expectType } from 'tsd';
 import {
   arrayOf,
   oneOfValues,
@@ -57,6 +57,18 @@ type ApiPathParam<
 
 // =============================================
 // describe: typedStruct
+// A mixed marker cannot satisfy either target-field contract.
+declare const conditionalMode: boolean;
+expectError(
+  typedStruct<{ tag: string }>()({
+    tag: conditionalMode ? optionalKey(isString) : isString
+  })
+);
+expectError(
+  typedStruct<{ tag?: string }>()({
+    tag: conditionalMode ? optionalKey(isString) : isString
+  })
+);
 // =============================================
 // it: checks struct fields against a target object type
 const isUser = typedStruct<User>()({

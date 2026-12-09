@@ -42,12 +42,8 @@ export type SchemaShape<S extends object> = Readonly<{
  * keys during enumeration. Symbol keys are excluded because `struct` does not
  * enumerate them at runtime.
  */
-export type StructSchemaShape<S extends SchemaShape<S>> = Extract<
-  keyof S,
-  symbol
-> extends never
-  ? S
-  : never;
+export type StructSchemaShape<S extends SchemaShape<S>> =
+  Extract<keyof S, symbol> extends never ? S : never;
 
 type Simplify<T> = { [K in keyof T]: T[K] };
 
@@ -58,17 +54,20 @@ type InferSchemaField<F> =
       ? GuardedOf<G>
       : never;
 
-type RequiredSchemaKeys<S extends SchemaShape<S>> = {
-  [K in keyof S]-?: S[K] extends OptionalSchemaField<Predicate<unknown>>
+type OptionalSchemaKeys<S extends SchemaShape<S>> = {
+  // WHY: Any optional marker in a union can allow the key to be absent.
+  [K in keyof S]-?: Extract<
+    S[K],
+    OptionalSchemaField<Predicate<unknown>>
+  > extends never
     ? never
     : K;
 }[keyof S];
 
-type OptionalSchemaKeys<S extends SchemaShape<S>> = {
-  [K in keyof S]-?: S[K] extends OptionalSchemaField<Predicate<unknown>>
-    ? K
-    : never;
-}[keyof S];
+type RequiredSchemaKeys<S extends SchemaShape<S>> = Exclude<
+  keyof S,
+  OptionalSchemaKeys<S>
+>;
 
 /**
  * Infers the readonly object type produced by a `struct` schema.

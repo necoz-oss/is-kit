@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "exactOptionalPropertyTypes": true },
+  "files": ["../tests/typescript-compatibility/struct-exact-optional.ts"],
+  "include": []
+}
