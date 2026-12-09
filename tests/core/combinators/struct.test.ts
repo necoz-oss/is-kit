@@ -435,6 +435,19 @@ describe('struct', () => {
     });
   });
 
+  it('can reject an optional-shaped value in a conditional required mode', () => {
+    const makeGuard = (mode: boolean) =>
+      struct({ tag: mode ? optionalKey(isString) : isString });
+    const validate = (value: { tag?: string } | number) => {
+      if (!makeGuard(false)(value)) return value.toFixed();
+      return 'valid';
+    };
+
+    expect(makeGuard(true)({})).toBe(true);
+    expect(makeGuard(false)({})).toBe(false);
+    expect(() => validate({})).toThrow(TypeError);
+  });
+
   it('validates optional keys when they are present', () => {
     const guard = struct({
       id: isString,

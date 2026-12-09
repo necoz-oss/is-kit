@@ -62,6 +62,18 @@ expectType<Predicate<Readonly<{ tag?: unknown }>>>(
   struct({ tag: widenedField })
 );
 
+// Characterization of the unresolved false-branch regression in #529/#527.
+function conditionalGuard(selected: boolean) {
+  return struct({ tag: selected ? optionalKey(isString) : isString });
+}
+function characterizeFalseBranch(value: { tag?: string } | number) {
+  if (!conditionalGuard(false)(value)) {
+    // The compiler excludes the object even though runtime rejects {}.
+    expectType<number>(value);
+  }
+}
+void characterizeFalseBranch;
+
 // =============================================
 // describe: struct
 // =============================================

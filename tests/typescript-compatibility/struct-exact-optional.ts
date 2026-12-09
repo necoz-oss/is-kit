@@ -22,3 +22,15 @@ if (guard(input)) {
     void tag;
   }
 }
+
+// Characterize the unresolved false-branch regression under exact optionals.
+function makeConditionalGuard(selected: boolean) {
+  return struct({ tag: selected ? optionalKey(isString) : isString });
+}
+function characterizeFalseBranch(value: { tag?: string } | number) {
+  if (!makeConditionalGuard(false)(value)) {
+    const incorrectlyNarrowed: number = value;
+    void incorrectlyNarrowed;
+  }
+}
+void characterizeFalseBranch;
