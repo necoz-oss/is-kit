@@ -5,6 +5,7 @@ import {
   hasKey,
   hasKeys,
   isDataView,
+  isNumber,
   isString,
   isTypedArray,
   narrowKeyTo,
@@ -203,4 +204,30 @@ if (prototypeStruct(prototypeInput)) {
   const value: string | undefined = prototypeInput.toString;
   prototypeInput.toString?.toUpperCase();
   void value;
+}
+
+// it: preserves optionality and guarded value unions in conditional schemas
+declare const conditionalMode: boolean;
+const conditionalStruct = struct({
+  tag: conditionalMode ? optionalKey(isString) : isNumber,
+  required: isString
+});
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
+type Assert<T extends true> = T;
+type Output<G> = G extends ((value: unknown) => value is infer T) ? T : never;
+type ConditionalCheck = Assert<
+  Equal<
+    Output<typeof conditionalStruct>,
+    { readonly tag?: string | number; readonly required: string }
+  >
+>;
+const conditionalCheck: ConditionalCheck = true;
+void conditionalCheck;
+declare const conditionalInput: unknown;
+if (conditionalStruct(conditionalInput)) {
+  // @ts-expect-error: A dynamically optional key may be absent.
+  conditionalInput.tag.toString();
 }

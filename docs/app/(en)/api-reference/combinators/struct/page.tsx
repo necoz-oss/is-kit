@@ -153,6 +153,15 @@ export default function StructPage() {
           <code>typedStruct</code> and exact mode. Previously accepted inputs
           with unvalidated inherited optional values are now rejected.
         </Paragraph>
+        <Paragraph>
+          When a field is selected dynamically, such as{' '}
+          <code>{'mode ? optionalKey(isString) : isString'}</code>, its inferred
+          property is optional if any choice allows it to be absent. Code that
+          previously relied on the incorrectly required property may need an{' '}
+          <code>undefined</code> check. This describes successful validation; a
+          failed guard does not prove that the input lacks the inferred shape,
+          even though TypeScript may narrow it that way.
+        </Paragraph>
         <GuideTable
           columns={[
             'Field schema',

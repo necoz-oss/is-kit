@@ -154,6 +154,8 @@ export function optionalKey<G extends Predicate<unknown>>(
  * wrapped with `optionalKey`; optionally rejects extra keys when `exact: true`.
  * Optional keys may be absent, but inherited-only values are rejected and own
  * values must pass their guards. `typedStruct` uses the same ownership rules.
+ * A field selected dynamically is inferred as optional if any variant is an
+ * optional key, so callers may need to check for undefined before accessing it.
  *
  * @param schema Record of string- or numeric-keyed property guards.
  * @param options When `{ exact: true }`, disallows own enumerable string-key

@@ -1,8 +1,78 @@
-import { expectError, expectType } from 'tsd';
+import { expectError, expectNotAssignable, expectType } from 'tsd';
 import { isString, isNumber } from '@/core/primitive';
 import { optionalKey, struct } from '@/core/combinators';
 import { optional } from '@/core/nullish';
-import type { Predicate } from '@/types';
+import type { InferSchema, Predicate, SchemaField, SchemaShape } from '@/types';
+
+// A runtime choice must retain both the possible value types and key presence.
+declare const mode: boolean;
+const conditionalFields = struct({
+  required: isString,
+  requiredUndefined: optional(isString),
+  optional: optionalKey(isString),
+  optionalUndefined: optionalKey(optional(isString)),
+  same: mode ? optionalKey(isString) : isString,
+  mixed: mode ? optionalKey(isString) : isNumber,
+  requiredUnion: mode ? isString : isNumber,
+  optionalUnion: mode ? optionalKey(isString) : optionalKey(isNumber),
+  1: mode ? optionalKey(isString) : isNumber
+});
+type ConditionalOutput = Readonly<{
+  required: string;
+  requiredUndefined: string | undefined;
+  optional?: string;
+  optionalUndefined?: string | undefined;
+  same?: string;
+  mixed?: string | number;
+  requiredUnion: string | number;
+  optionalUnion?: string | number;
+  1?: string | number;
+}>;
+expectType<Predicate<ConditionalOutput>>(conditionalFields);
+declare let conditionalInput: unknown;
+if (conditionalFields(conditionalInput)) {
+  expectType<ConditionalOutput>(conditionalInput);
+  expectNotAssignable<string>(conditionalInput.same);
+  expectError((conditionalInput.same = 'changed'));
+}
+const explicitField:
+  | ReturnType<typeof optionalKey<typeof isString>>
+  | typeof isNumber = mode ? optionalKey(isString) : isNumber;
+expectType<Predicate<Readonly<{ tag?: string | number }>>>(
+  struct({ tag: explicitField }, { exact: true })
+);
+expectType<Predicate<Readonly<{ nested: Readonly<{ tag?: string }> }>>>(
+  struct({ nested: struct({ tag: mode ? optionalKey(isString) : isString }) })
+);
+
+// Generic and union-shaped schemas retain their actual field alternatives.
+declare function inferGeneric<S extends SchemaShape<S>>(
+  schema: S
+): InferSchema<S>;
+const genericSchema = { tag: explicitField, id: isString };
+expectType<Readonly<{ tag?: string | number; id: string }>>(
+  inferGeneric(genericSchema)
+);
+declare const unionSchema:
+  | { tag: typeof isString }
+  | { tag: ReturnType<typeof optionalKey<typeof isNumber>> };
+expectType<Predicate<Readonly<{ tag?: string | number }>>>(struct(unionSchema));
+declare const widenedField: SchemaField;
+expectType<Predicate<Readonly<{ tag?: unknown }>>>(
+  struct({ tag: widenedField })
+);
+
+// Characterization of the unresolved false-branch regression in #529/#527.
+function conditionalGuard(selected: boolean) {
+  return struct({ tag: selected ? optionalKey(isString) : isString });
+}
+function characterizeFalseBranch(value: { tag?: string } | number) {
+  if (!conditionalGuard(false)(value)) {
+    // The compiler excludes the object even though runtime rejects {}.
+    expectType<number>(value);
+  }
+}
+void characterizeFalseBranch;
 
 // =============================================
 // describe: struct

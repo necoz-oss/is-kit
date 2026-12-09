@@ -400,6 +400,54 @@ describe('struct', () => {
     expect(guard({ id: 'abc' })).toBe(true);
   });
 
+  describe.each([false, true])('conditional fields with exact=%s', (exact) => {
+    const makeGuard = (mode: boolean) =>
+      struct({ tag: mode ? optionalKey(isString) : isString }, { exact });
+
+    it.each([
+      [{}, true, false],
+      [{ tag: 'ok' }, true, true],
+      [{ tag: undefined }, false, false],
+      [{ tag: 1 }, false, false]
+    ])(
+      'validates %o in both modes',
+      (input, optionalResult, requiredResult) => {
+        expect(makeGuard(true)(input)).toBe(optionalResult);
+        expect(makeGuard(false)(input)).toBe(requiredResult);
+      }
+    );
+
+    it('uses the selected guard for different values and undefined', () => {
+      const makeMixed = (mode: boolean) =>
+        struct(
+          { tag: mode ? optionalKey(optional(isString)) : isNumber },
+          { exact }
+        );
+      expect(makeMixed(true)({})).toBe(true);
+      expect(makeMixed(false)({})).toBe(false);
+      expect(makeMixed(true)({ tag: undefined })).toBe(true);
+      expect(makeMixed(false)({ tag: undefined })).toBe(false);
+      expect(makeMixed(true)({ tag: 'ok' })).toBe(true);
+      expect(makeMixed(false)({ tag: 'ok' })).toBe(false);
+      expect(makeMixed(true)({ tag: 1 })).toBe(false);
+      expect(makeMixed(false)({ tag: 1 })).toBe(true);
+      expect(makeMixed(true)({ tag: 'ok', extra: true })).toBe(!exact);
+    });
+  });
+
+  it('can reject an optional-shaped value in a conditional required mode', () => {
+    const makeGuard = (mode: boolean) =>
+      struct({ tag: mode ? optionalKey(isString) : isString });
+    const validate = (value: { tag?: string } | number) => {
+      if (!makeGuard(false)(value)) return value.toFixed();
+      return 'valid';
+    };
+
+    expect(makeGuard(true)({})).toBe(true);
+    expect(makeGuard(false)({})).toBe(false);
+    expect(() => validate({})).toThrow(TypeError);
+  });
+
   it('validates optional keys when they are present', () => {
     const guard = struct({
       id: isString,
