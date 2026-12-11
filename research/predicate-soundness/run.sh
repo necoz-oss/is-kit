@@ -4,10 +4,10 @@ set -eu
 
 mode=all
 case "${1:-}" in
-  --package|--architecture|--composition) mode="${1#--}"; shift ;;
+  --package|--architecture|--composition|--compatibility) mode="${1#--}"; shift ;;
 esac
 if [ "$#" -lt 2 ]; then
-  echo 'Usage: bash run.sh [--package|--architecture|--composition] <is-kit package root> <absolute path to tsc> [<absolute path to another tsc> ...]' >&2
+  echo 'Usage: bash run.sh [--package|--architecture|--composition|--compatibility] <is-kit package root> <absolute path to tsc> [<absolute path to another tsc> ...]' >&2
   exit 2
 fi
 
@@ -26,6 +26,8 @@ sources=()
 if [ "$mode" = all ] || [ "$mode" = package ]; then sources+=(package-cases.ts); fi
 if [ "$mode" = all ] || [ "$mode" = composition ]; then sources+=(composition.ts); fi
 if [ "$mode" = all ] || [ "$mode" = architecture ]; then sources+=(architecture.ts); fi
+
+if [ "$mode" = all ] || [ "$mode" = compatibility ]; then sources+=(compatibility.ts); fi
 
 for compiler in "$@"; do
   node "$compiler" --version

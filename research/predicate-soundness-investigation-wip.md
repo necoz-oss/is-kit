@@ -2,7 +2,7 @@
 
 Related: [#527](https://github.com/necoz-oss/is-kit/issues/527), [#529](https://github.com/necoz-oss/is-kit/issues/529), and [draft #543](https://github.com/necoz-oss/is-kit/pull/543).
 
-This draft records the package reproductions, public API inventory, composition experiments, and preliminary architecture evaluation. A final architecture decision and migration assessment are pending.
+This draft records the package reproductions, public API inventory, composition experiments, and preliminary architecture evaluation. Phase 1-D proposes a minimal public surface, contributor policy, and migration strategy for maintainer review. [Architecture proposal](predicate-soundness/proposal.md).
 
 ## Evidence collected
 
@@ -329,6 +329,10 @@ literal widening reaches never b
 Keep the existing primitive and demonstrably complete guard paths. Review independent, evidence-backed declaration fixes separately from structural/runtime policy. For constraints and schemas whose acceptance domain is narrower than their useful output type, first explore additive success-oriented consumption. The callable prototype provides the smallest tested compatibility boundary that retains typed nested validation without adding allocations to individual boolean checks. It shows a route for #529 once the maintainers decide how such validators fit alongside guards. Use brands selectively for stable, useful evidence that applications can carry. Keep ordinary complement narrowing for cases with an explicitly supported partition. Keep #543 in draft. [#529], [#543].
 
 A final review should decide which APIs are safe to document as two-sided, whether the success path should overload existing names or remain visibly separate, how to preserve full variadic and schema inference, and what to do when a legacy guard has unverifiable positive evidence. Other open questions include the public names and adapter surface, the minimum acceptable filter/find ergonomics, whether protocol capability APIs should exist separately, measurement of hot-path and bundle overhead, and how to stage type corrections for existing downstream consumers. These are migration and design decisions, not implementation authorization.
+
+## Phase 1-D: Proposal for maintainer review
+
+The proposal recommends an additive check contract for incomplete validations, mixed overloads only where they preserve legacy inference, and an explicit success-only schema boundary. It records variadic and schema compatibility probes, sparse find behavior, runtime and bundle measurements, the contributor policy, and a phased roadmap. [Phase 1-D proposal](predicate-soundness/proposal.md).
 
 [#242]: https://github.com/necoz-oss/is-kit/pull/242
 [#295]: https://github.com/necoz-oss/is-kit/pull/295
