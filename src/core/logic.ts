@@ -1,4 +1,5 @@
 import type {
+  Check,
   Guard,
   GuardedOf,
   Refine,
@@ -15,21 +16,40 @@ import type {
 } from './refinement-internals';
 import { isFunction } from './object';
 
+type Evidence<A, B extends A> = Refinement<A, B> | Check<A, B>;
+
 /**
- * Combines a precondition refinement with an additional refinement.
- * Prefer this over hand-written `precondition(x) && condition(x)` when the
- * composed refinement should be reused.
+ * Combines a precondition with a second refinement or check.
+ * A check operand preserves successful evidence without control-flow narrowing.
  *
- * @param precondition Broad guard evaluated first; short-circuits on failure.
- * @param condition Refinement evaluated only when `precondition` passes.
- * @returns Refinement that preserves the precondition's input domain.
+ * @param precondition Guard, refinement, or check evaluated first.
+ * @param condition Evaluated only when `precondition` passes.
+ * @returns A refinement or check that preserves the precondition's input domain.
  * @example
- * const isPositiveNumber = and(
- *   isNumber,
- *   predicateToRefine<number>((value) => value > 0)
+ * const positive = and(
+ *   isNumberPrimitive,
+ *   constraint((value: number) => value > 0)
  * );
  * @see andAll
  */
+export function and<A, B extends A, C extends B>(
+  precondition: Evidence<A, B>,
+  condition: Check<NoInfer<B>, C>
+): Check<A, C>;
+export function and<A, B extends A, C extends B>(
+  precondition: Check<A, B>,
+  condition: Evidence<NoInfer<B>, C>
+): Check<A, C>;
+// WHY: A wider second stage may return evidence outside B. The intersection
+// retains the first stage's guarantee, and NoInfer keeps its domain check.
+export function and<A, B extends A, C>(
+  precondition: Evidence<A, B>,
+  condition: Check<NoInfer<B> | C, C>
+): Check<A, B & C>;
+export function and<A, B extends A, C>(
+  precondition: Check<A, B>,
+  condition: Evidence<NoInfer<B> | C, C>
+): Check<A, B & C>;
 export function and<A, B extends A>(
   precondition: Guard<A>,
   condition: Refine<A, B>

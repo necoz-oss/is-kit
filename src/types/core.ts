@@ -1,3 +1,13 @@
+declare const checkOutput: unique symbol;
+
+/**
+ * Boolean check over input A whose success establishes B.
+ * The output marker exists only in the type system.
+ */
+export type Check<A, B extends A> = ((value: A) => boolean) & {
+  readonly [checkOutput]: B;
+};
+
 /** Refinement that narrows a known input type `A` to its subtype `B`. */
 export type Refinement<A, B extends A> = (value: A) => value is B;
 

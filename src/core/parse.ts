@@ -1,12 +1,16 @@
-import type { Guard, Predicate, Refine, ParseResult } from '@/types';
+import type { Check, Guard, Predicate, Refine, ParseResult } from '@/types';
 
 /**
- * Executes a guard or refinement and returns a tagged result with the value when valid.
+ * Executes a guard, refinement, or check and returns a tagged result with the value when valid.
  *
- * @param guard Guard/refinement to evaluate.
+ * @param guard Guard, refinement, or check to evaluate.
  * @param value Value to check.
- * @returns `{ valid: true, value }` when the guard passes; `{ valid: false }` otherwise.
+ * @returns `{ valid: true, value }` when validation passes; `{ valid: false }` otherwise.
  */
+export function safeParse<A, B extends A>(
+  check: Check<A, B>,
+  value: NoInfer<A>
+): ParseResult<B>;
 export function safeParse<T>(guard: Guard<T>, value: unknown): ParseResult<T>;
 export function safeParse<A, B extends A>(
   refine: Refine<A, B>,

@@ -1,11 +1,13 @@
 import * as ts from 'typescript-api';
 import {
   and,
+  constraint,
   equalsKey,
   hasKey,
   hasKeys,
   isDataView,
   isInstanceOf,
+  isNumberPrimitive,
   isString,
   isTypedArray,
   narrowKeyTo,
@@ -15,8 +17,14 @@ import {
   refineDefinedKey,
   refineIndex,
   refineKey,
+  safeParse,
   toStandardSchema,
-  typedStruct
+  typedStruct,
+  type Check,
+  type ParseResult,
+  type Predicate,
+  type Refine,
+  type Refinement
 } from 'is-kit';
 import type { OptionalObjectKeys, RequiredObjectKeys } from 'is-kit';
 
@@ -157,6 +165,91 @@ if (isTypedArray(dataViewOrBytes)) {
   const dataView: DataView = dataViewOrBytes;
   void dataView;
 }
+
+// it: exposes success evidence without changing control-flow narrowing
+const positiveCondition = constraint((n: number) => n > 0);
+const positiveNumber = and(isNumberPrimitive, positiveCondition);
+const check: Check<unknown, number> = positiveNumber;
+// @ts-expect-error: A plain boolean callback lacks the private output marker.
+const unmarked: Check<number, number> = (n: number) => n > 0;
+// @ts-expect-error: The declaration's unique symbol is private.
+import { checkOutput } from 'is-kit';
+declare const numberOrText: number | string;
+if (!check(numberOrText)) {
+  // @ts-expect-error: A failed constraint can still receive a number.
+  numberOrText.toUpperCase();
+} else {
+  // @ts-expect-error: A Check returns boolean and does not narrow the argument.
+  numberOrText.toFixed();
+}
+// @ts-expect-error: A success-only Check cannot be used as a predicate.
+const invalidPredicate: Predicate<number> = check;
+// @ts-expect-error: The numeric condition cannot consume a string.
+and(isString, positiveCondition);
+// @ts-expect-error: A narrow check can't parse a wider input.
+safeParse(positiveCondition, numberOrText);
+
+const positiveResult = safeParse(check, numberOrText);
+if (positiveResult.valid) {
+  positiveResult.value.toFixed();
+} else {
+  // @ts-expect-error: Parse failure does not narrow the original value.
+  numberOrText.toUpperCase();
+}
+
+const erasedCheck: (value: unknown) => boolean = check;
+const erasedResult = safeParse(erasedCheck, numberOrText);
+if (erasedResult.valid) {
+  // @ts-expect-error: Assigning to a boolean function erases output evidence.
+  erasedResult.value.toFixed();
+}
+
+function composeCheck<A, B extends A, C extends B>(
+  first: Refinement<A, B> | Check<A, B>,
+  second: Check<B, C>
+): Check<A, C> {
+  return and(first, second);
+}
+const isOne = (n: number): n is 1 => n === 1;
+const checkedOne: Check<unknown, 1> = and(check, (n): n is 1 => {
+  const numericInput: number = n;
+  return numericInput === 1;
+});
+const checkedOneResult: ParseResult<1> = safeParse(checkedOne, numberOrText);
+const legacyOne: Predicate<1> = and<number, 1>(isNumberPrimitive, isOne);
+void composeCheck;
+void checkedOneResult;
+const oneWithPositiveConstraint: Check<unknown, 1> = and(
+  legacyOne,
+  positiveCondition
+);
+void legacyOne;
+void oneWithPositiveConstraint;
+
+const andReturnTypePreserved: PublishedTypeEqual<
+  ReturnType<typeof and>,
+  Refinement<unknown, unknown>
+> = true;
+type LegacyAnd = <A, B extends A, C extends B>(
+  precondition: Refinement<A, B>,
+  condition: Refine<NoInfer<B>, C>
+) => Refinement<A, C>;
+const andParametersPreserved: PublishedTypeEqual<
+  Parameters<typeof and>,
+  Parameters<LegacyAnd>
+> = true;
+const parseReturnTypePreserved: PublishedTypeEqual<
+  ReturnType<typeof safeParse>,
+  ParseResult<unknown>
+> = true;
+const parseParametersPreserved: PublishedTypeEqual<
+  Parameters<typeof safeParse>,
+  [(value: unknown) => boolean, unknown]
+> = true;
+void andReturnTypePreserved;
+void andParametersPreserved;
+void parseReturnTypePreserved;
+void parseParametersPreserved;
 
 // it: composes Compiler API refinements over a known input domain
 const isCallWithIdentifierExpression = and(

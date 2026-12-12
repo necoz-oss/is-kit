@@ -5,6 +5,7 @@ import {
   andAll,
   arrayOf,
   assert,
+  constraint,
   define,
   discriminatedUnion,
   discriminatedUnionWithFallback,
@@ -90,6 +91,7 @@ import {
 } from 'is-kit';
 import type {
   ChainResult,
+  Check,
   Guard,
   GuardedOf,
   GuardedWithin,
@@ -123,6 +125,7 @@ const publicRuntimeContract = {
   andAll,
   arrayOf,
   assert,
+  constraint,
   define,
   discriminatedUnion,
   discriminatedUnionWithFallback,
@@ -215,6 +218,7 @@ expectType<keyof typeof publicRuntimeContract>(publicRuntimeExportName);
 // it: exports every type in the reviewed public type API
 type PublicTypeContract = readonly [
   ChainResult<unknown, readonly []>,
+  Check<unknown, string>,
   Guard<unknown>,
   GuardedOf<Guard<string>>,
   GuardedWithin<readonly [Guard<string>], unknown>,
