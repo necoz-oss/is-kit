@@ -8,6 +8,244 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/) and [Sem
 
 ## [Unreleased]
 
+## [v1.17.2] - 2026-12-12
+
+This release focuses on making runtime validation and TypeScript narrowing more consistent, reliable, and predictable.
+
+We received 13 community contributions from 8 contributors, covering bug fixes, type-safety improvements, documentation, and regression tests.
+
+It's wonderful to see our community helping is-kit become a little stronger with every contribution! 💚
+
+### 🛡️ Safer Types, Stronger Guarantees
+
+Type guards should provide reliable information about the values they validate.
+
+This release addresses several subtle mismatches between runtime behavior and TypeScript's type system.
+
+#### Safer Optional Properties in `struct` and `typedStruct`
+
+Optional schema fields now reject inherited-only properties instead of silently skipping their validation.
+
+```ts
+import { struct, optional, isString } from 'is-kit';
+
+const isUser = struct({
+  toString: optional(isString)
+});
+
+isUser({});
+// Before: inherited-only values could bypass validation
+// Now: inherited-only optional fields are rejected
+```
+
+Genuinely absent optional properties remain valid, and own properties must satisfy their corresponding guards.
+
+Inherited-only properties are rejected without reading their values.
+
+**Compatibility note:** Objects previously accepted because inherited-only optional fields were skipped may now be rejected.
+
+https://github.com/necoz-oss/is-kit/pull/541
+
+#### More Accurate Optional Key Inference
+
+`OptionalObjectKeys` now correctly identifies optional properties whose names overlap with members of `Object.prototype`.
+
+This includes properties such as `toString` and `constructor`, while preserving the distinction between optional properties and required properties whose types include `undefined`.
+
+Thanks to @hasan2733 for improving the consistency of our type utilities!
+
+https://github.com/necoz-oss/is-kit/pull/548
+
+#### Primitive Strings Are Now Iterable
+
+`isIterable` now correctly accepts primitive strings.
+
+```ts
+import { isIterable } from 'is-kit';
+
+isIterable('Hello, cats!');
+// Before: false
+// Now: true
+```
+
+This aligns runtime behavior with the declared `Iterable<unknown>` type.
+
+The guard still does not invoke or consume the iterator. It checks whether the iterator method is callable, rather than guaranteeing that the method returns a valid iterator.
+
+**Compatibility note:** If your application intentionally excludes primitive strings, add an explicit string check.
+
+Thanks to @ansonlam23 for this improvement!
+
+https://github.com/necoz-oss/is-kit/pull/544
+
+#### More Accurate `isTypedArray` Narrowing
+
+`isTypedArray` now preserves `DataView` in the false branch when narrowing a union of typed arrays and `DataView`.
+
+```ts
+import { isTypedArray } from 'is-kit';
+
+function inspect(value: Uint8Array | DataView) {
+  if (isTypedArray(value)) {
+    // Uint8Array
+  } else {
+    // DataView
+  }
+}
+```
+
+Previously, TypeScript could incorrectly eliminate `DataView` from the false branch, even though the runtime guard rejects it.
+
+The runtime implementation remains unchanged.
+
+Thanks to @noahkhomer18 for carefully investigating this behavior across supported TypeScript versions!
+
+https://github.com/necoz-oss/is-kit/pull/545
+
+#### Better Constructor Support in `isInstanceOf`
+
+`isInstanceOf` now accepts constructors with typed parameters without requiring unnecessary type assertions.
+
+```ts
+import { isInstanceOf } from 'is-kit';
+
+class Cat {
+  constructor(public name: string) {}
+}
+
+const isCat = isInstanceOf(Cat);
+
+isCat(new Cat('Winston')); // true
+```
+
+Required, optional, multiple, and rest constructor parameters are supported while preserving accurate instance-type inference.
+
+The runtime behavior remains unchanged.
+
+Thanks to @daocuong11 for this improvement!
+
+https://github.com/necoz-oss/is-kit/pull/546
+
+### 🧪 Stronger Tests, More Predictable Behavior
+
+Small runtime guarantees matter.
+
+A validation library should not unexpectedly call a guard, replace an exception, copy an input value, or change its evaluation order.
+
+This release strengthens regression coverage for:
+
+- Container validation and skipped guard calls in `arrayOf`, `nonEmptyArrayOf`, `mapOf`, and `setOf`.
+- Exception propagation and short-circuiting in `and` and `andAll`.
+- Original thrown-value preservation in `define` and `predicateToRefine`.
+- Input identity, result identity, and exception propagation in `safeParseWith`.
+- Synchronous validation, original input identity, and error propagation in `toStandardSchema`.
+- Inherited array element behavior.
+
+These tests help us protect existing guarantees as is-kit continues to evolve.
+
+Thank you to @ddingddong9, @lb1192176991-lab, @hasan2733, and @noahkhomer18 for making is-kit more reliable! 🙌
+
+### 📚 Clearer Documentation
+
+Understanding the limitations of a guard is just as important as understanding what it validates.
+
+We improved the documentation for:
+
+- `discriminatedUnion` and `discriminatedUnionWithFallback` own-property requirements.
+- Inherited array elements and sparse-array validation.
+- JavaScript numeric precision limits in `safeJsonParse`.
+- Iterator-method validation in `isIterable` and `isAsyncIterable`.
+- Contribution licensing and maintainer responsibilities.
+
+In particular, `safeJsonParse` relies on native `JSON.parse`, meaning that numeric precision may already be lost before a guard runs.
+
+For large identifiers or values requiring exact decimal precision, consider representing them as JSON strings.
+
+Thanks to everyone who helped make these behaviors easier to understand!
+
+### 🌱 Introducing the is-kit Ecosystem
+
+Community contributions are not limited to this repository.
+
+We're introducing a dedicated Ecosystem page to celebrate independent projects built around is-kit.
+
+Our first featured project is the **is-kit Playground**, created by @skmoniri! 🎉
+
+The playground is an independent, experimental project that lets developers explore is-kit interactively.
+
+Thank you for building something useful for the community!
+
+https://github.com/necoz-oss/is-kit/pull/512
+
+We're excited to see what else our community creates in the future. 🐈
+
+### 💚 Thank You, Contributors!
+
+A big thank you to everyone who contributed to this release!
+
+- **@noahkhomer18** — improved typed-array narrowing and strengthened the contracts of `safeParseWith` and `toStandardSchema`.
+- **@hasan2733** — improved optional key inference, documented inherited array behavior, and added exception-propagation tests.
+- **@ansonlam23** — corrected primitive-string validation in `isIterable` and clarified iterator-method limitations.
+- **@daocuong11** — improved typed constructor support in `isInstanceOf`.
+- **@ddingddong9** — strengthened container-level validation tests.
+- **@lb1192176991-lab** — added exception-propagation and short-circuit regression tests.
+- **@kalongol** — clarified discriminated-union property requirements.
+- **@Phantom6Paradise7** — documented numeric precision limitations in `safeJsonParse`.
+- **@naheel0** — clarified contribution licensing and maintainer responsibilities.
+
+And a special thank you to **@skmoniri** for creating the independent is-kit Playground!
+
+Whether you're reporting subtle type-safety issues, improving documentation, writing regression tests, or building something new around is-kit, every contribution matters.
+
+Thank you for spending your time and sharing your knowledge with us. 😸💚
+
+### Fixed
+
+- reject inherited optional properties by @nyaomaru in [#541](https://github.com/necoz-oss/is-kit/pull/541)
+  - Why: Issue #530: fix: prevent unvalidated inherited optional properties in struct
+- accept primitive strings in isIterable and document iterator-method limits by @ansonlam23 in [#544](https://github.com/necoz-oss/is-kit/pull/544)
+  - Why: Issue #533: fix: align isIterable runtime behavior with its declared type
+- support constructors with typed parameters in isInstanceOf (#534) by @daocuong11 in [#546](https://github.com/necoz-oss/is-kit/pull/546)
+  - Why: Since `isInstanceOf` only uses the constructor for an `instanceof` check and never invokes it, this restriction is unnecessarily strict.
+- keep DataView in the isTypedArray false branch by @noahkhomer18 in [#545](https://github.com/necoz-oss/is-kit/pull/545)
+  - Why: This mismatch can cause unsound type narrowing in the false branch.
+- optional keys overlapping Object.prototype by @hasan2733 in [#548](https://github.com/necoz-oss/is-kit/pull/548)
+
+### Docs
+
+- 1.17.1 by @github-actions[bot] in [#507](https://github.com/necoz-oss/is-kit/pull/507)
+- clarify contribution licensing and maintainer responsibilities by @naheel0 in [#511](https://github.com/necoz-oss/is-kit/pull/511)
+- introduce ecosystem page for community-built projects by @nyaomaru in [#512](https://github.com/necoz-oss/is-kit/pull/512)
+- clarify discriminatedUnion own-property requirements by @kalongol in [#521](https://github.com/necoz-oss/is-kit/pull/521)
+- clarify numeric precision limits of safeJsonParse by @Phantom6Paradise7 in [#538](https://github.com/necoz-oss/is-kit/pull/538)
+- clarify inherited array element semantics by @hasan2733 in [#547](https://github.com/necoz-oss/is-kit/pull/547)
+
+### Test
+
+- strengthen adapter contract coverage by @noahkhomer18 in [#509](https://github.com/necoz-oss/is-kit/pull/509)
+- verify and and andAll propagate guard errors unchanged (#513) by @lb1192176991-lab in [#514](https://github.com/necoz-oss/is-kit/pull/514)
+- verify define and predicateToRefine propagate thrown values (#515) by @hasan2733 in [#518](https://github.com/necoz-oss/is-kit/pull/518)
+- verify invalid and empty containers skip guard calls by @ddingddong9 in [#524](https://github.com/necoz-oss/is-kit/pull/524)
+- pin safeParseWith input, result and throw behaviour by @noahkhomer18 in [#523](https://github.com/necoz-oss/is-kit/pull/523)
+
+### Chore
+
+- Release: 1.17.2 by @github-actions[bot] in [#555](https://github.com/necoz-oss/is-kit/pull/555)
+
+### New Contributors
+
+* @noahkhomer18 made their first contribution in https://github.com/necoz-oss/is-kit/pull/509
+* @naheel0 made their first contribution in https://github.com/necoz-oss/is-kit/pull/511
+* @lb1192176991-lab made their first contribution in https://github.com/necoz-oss/is-kit/pull/514
+* @hasan2733 made their first contribution in https://github.com/necoz-oss/is-kit/pull/518
+* @kalongol made their first contribution in https://github.com/necoz-oss/is-kit/pull/521
+* @ddingddong9 made their first contribution in https://github.com/necoz-oss/is-kit/pull/524
+* @Phantom6Paradise7 made their first contribution in https://github.com/necoz-oss/is-kit/pull/538
+
+**Full Changelog**: https://github.com/necoz-oss/is-kit/compare/v1.17.1...v1.17.2
+
+[v1.17.2]: https://github.com/necoz-oss/is-kit/compare/v1.17.1...v1.17.2
+
 ## [v1.17.1] - 2026-12-04
 
 is-kit v1.17.1 is out! 🎉😸
@@ -2764,7 +3002,7 @@ if (isGuestOrTrial(input)) {
 - Merge pull request #39 from nyaomaru/chore/update-CHANGELOG (#39)
 - update CHANGELOG (#39)
 
-[Unreleased]: https://github.com/necoz-oss/is-kit/compare/v1.17.1...HEAD
+[Unreleased]: https://github.com/necoz-oss/is-kit/compare/v1.17.2...HEAD
 [v1.0.5]: https://github.com/necoz-oss/is-kit/compare/v1.0.4...v1.0.5
 
 ## [1.0.4] - 2025-10-25
