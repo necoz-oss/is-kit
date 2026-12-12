@@ -1,4 +1,4 @@
-import { ApiReferencePager } from '@/components/api-reference/pager';
+import { ApiReferenceLayout } from '@/components/api-reference/api-reference-layout';
 import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
@@ -41,7 +41,7 @@ isScoreMap(new Map([['math', '98']])); // false`;
 
 export default function MapOfPage() {
   return (
-    <Stack variant='main' className='container mx-auto px-4 py-10' gap='xl'>
+    <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.mapOf}>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
           <Heading variant='h1'>mapOf</Heading>
@@ -64,8 +64,6 @@ export default function MapOfPage() {
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />
       </Stack>
-
-      <ApiReferencePager currentHref={API_REFERENCE_PATHS.mapOf} />
-    </Stack>
+    </ApiReferenceLayout>
   );
 }

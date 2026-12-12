@@ -1,4 +1,4 @@
-import { ApiReferencePager } from '@/components/api-reference/pager';
+import { ApiReferenceLayout } from '@/components/api-reference/api-reference-layout';
 import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
@@ -46,7 +46,7 @@ isRole('guest'); // false`;
 
 export default function OneOfValuesPage() {
   return (
-    <Stack variant='main' className='container mx-auto px-4 py-10' gap='xl'>
+    <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.oneOfValues}>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
           <Heading variant='h1'>oneOfValues</Heading>
@@ -91,7 +91,6 @@ export default function OneOfValuesPage() {
         </Stack>
         <CodeBlock code={snapshotSample} language='ts' />
       </Stack>
-      <ApiReferencePager currentHref={API_REFERENCE_PATHS.oneOfValues} />
-    </Stack>
+    </ApiReferenceLayout>
   );
 }

@@ -1,4 +1,4 @@
-import { ApiReferencePager } from '@/components/api-reference/pager';
+import { ApiReferenceLayout } from '@/components/api-reference/api-reference-layout';
 import { CodeBlock } from '@/components/code/code-block';
 import { GuideTable } from '@/components/guides/guide-table';
 import { Heading } from '@/components/ui/heading';
@@ -118,7 +118,7 @@ isPayload(received); // true`;
 
 export default function StructPage() {
   return (
-    <Stack variant='main' className='container mx-auto px-4 py-10' gap='xl'>
+    <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.struct}>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
           <Heading variant='h1'>struct</Heading>
@@ -184,7 +184,6 @@ export default function StructPage() {
         </Stack>
         <CodeBlock code={payloadSample} language='ts' />
       </Stack>
-      <ApiReferencePager currentHref={API_REFERENCE_PATHS.struct} />
-    </Stack>
+    </ApiReferenceLayout>
   );
 }

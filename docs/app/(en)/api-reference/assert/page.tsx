@@ -1,4 +1,4 @@
-import { ApiReferencePager } from '@/components/api-reference/pager';
+import { ApiReferenceLayout } from '@/components/api-reference/api-reference-layout';
 import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
@@ -36,7 +36,7 @@ input.active; // true`;
 
 export default function AssertPage() {
   return (
-    <Stack variant='main' className='container mx-auto px-4 py-10' gap='xl'>
+    <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.assert}>
       <Stack variant='section' gap='sm'>
         <Stack gap='xs'>
           <Heading variant='h1'>assert</Heading>
@@ -70,7 +70,6 @@ export default function AssertPage() {
         </Stack>
         <CodeBlock language='ts' code={sampleRefineAssert} />
       </Stack>
-      <ApiReferencePager currentHref={API_REFERENCE_PATHS.assert} />
-    </Stack>
+    </ApiReferenceLayout>
   );
 }

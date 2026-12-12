@@ -1,4 +1,4 @@
-import { ApiReferencePager } from '@/components/api-reference/pager';
+import { ApiReferenceLayout } from '@/components/api-reference/api-reference-layout';
 import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
@@ -42,7 +42,7 @@ nonEmptyArrayOf(isString)([]); // false`;
 
 export default function ArrayOfPage() {
   return (
-    <Stack variant='main' className='container mx-auto px-4 py-10' gap='xl'>
+    <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.arrayOf}>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
           <Heading variant='h1'>arrayOf</Heading>
@@ -72,7 +72,6 @@ export default function ArrayOfPage() {
         </Stack>
         <CodeBlock code={sampleEvaluation} language='ts' />
       </Stack>
-      <ApiReferencePager currentHref={API_REFERENCE_PATHS.arrayOf} />
-    </Stack>
+    </ApiReferenceLayout>
   );
 }

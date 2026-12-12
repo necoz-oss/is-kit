@@ -1,4 +1,4 @@
-import { ApiReferencePager } from '@/components/api-reference/pager';
+import { ApiReferenceLayout } from '@/components/api-reference/api-reference-layout';
 import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
@@ -95,7 +95,7 @@ or()('value'); // false`;
 
 export default function LogicPage() {
   return (
-    <Stack variant='main' className='container mx-auto px-4 py-10' gap='xl'>
+    <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.logic}>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
           <Heading variant='h1'>logic</Heading>
@@ -141,7 +141,6 @@ export default function LogicPage() {
         </Stack>
         <CodeBlock language='ts' code={sampleGuardIn} />
       </Stack>
-      <ApiReferencePager currentHref={API_REFERENCE_PATHS.logic} />
-    </Stack>
+    </ApiReferenceLayout>
   );
 }

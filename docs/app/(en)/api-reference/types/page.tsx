@@ -1,4 +1,4 @@
-import { ApiReferencePager } from '@/components/api-reference/pager';
+import { ApiReferenceLayout } from '@/components/api-reference/api-reference-layout';
 import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
@@ -115,7 +115,7 @@ function TypeList({
 
 export default function TypesPage() {
   return (
-    <Stack variant='main' className='container mx-auto px-4 py-10' gap='xl'>
+    <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.types}>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
           <Heading variant='h1'>types</Heading>
@@ -146,8 +146,6 @@ export default function TypesPage() {
           requires a public contract.
         </Paragraph>
       </Stack>
-
-      <ApiReferencePager currentHref={API_REFERENCE_PATHS.types} />
-    </Stack>
+    </ApiReferenceLayout>
   );
 }

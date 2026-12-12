@@ -1,4 +1,4 @@
-import { ApiReferencePager } from '@/components/api-reference/pager';
+import { ApiReferenceLayout } from '@/components/api-reference/api-reference-layout';
 import { CodeBlock } from '@/components/code/code-block';
 import { Heading } from '@/components/ui/heading';
 import { Paragraph } from '@/components/ui/paragraph';
@@ -112,7 +112,7 @@ if (hasStringAtZero(values)) {
 
 export default function KeyPage() {
   return (
-    <Stack variant='main' className='container mx-auto px-4 py-10' gap='xl'>
+    <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.key}>
       <Stack variant='section' gap='sm'>
         <Stack gap='xs'>
           <Heading variant='h1'>key</Heading>
@@ -247,7 +247,6 @@ export default function KeyPage() {
           uses the same generic pattern as an advanced example.
         </Paragraph>
       </Stack>
-      <ApiReferencePager currentHref={API_REFERENCE_PATHS.key} />
-    </Stack>
+    </ApiReferenceLayout>
   );
 }
