@@ -95,17 +95,21 @@ try {
     )
   ).version;
 
-  run(process.execPath, [
-    join(consumerDirectory, 'node_modules', 'typescript', 'bin', 'tsc'),
-    '--project',
-    'tsconfig.json',
-    '--pretty',
-    'false'
-  ]);
+  for (const exactOptionalPropertyTypes of ['true', 'false']) {
+    run(process.execPath, [
+      join(consumerDirectory, 'node_modules', 'typescript', 'bin', 'tsc'),
+      '--project',
+      'tsconfig.json',
+      '--pretty',
+      'false',
+      '--exactOptionalPropertyTypes',
+      exactOptionalPropertyTypes
+    ]);
 
-  console.log(
-    `Published declarations passed with TypeScript ${installedTypescriptVersion} (requested ${typescriptVersionSpec}).`
-  );
+    console.log(
+      `Published declarations passed with TypeScript ${installedTypescriptVersion} (requested ${typescriptVersionSpec}, exactOptionalPropertyTypes=${exactOptionalPropertyTypes}).`
+    );
+  }
 } finally {
   rmSync(temporaryRoot, { recursive: true, force: true });
 }

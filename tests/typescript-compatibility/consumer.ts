@@ -1,22 +1,34 @@
 import * as ts from 'typescript-api';
 import {
   and,
+  andAll,
+  constraint,
   equalsKey,
   hasKey,
   hasKeys,
   isDataView,
   isInstanceOf,
+  isNumberPrimitive,
   isString,
   isTypedArray,
   narrowKeyTo,
+  not,
   oneOf,
   optionalKey,
+  or,
   struct,
   refineDefinedKey,
   refineIndex,
   refineKey,
+  safeParse,
+  safeParseWith,
   toStandardSchema,
-  typedStruct
+  typedStruct,
+  type Check,
+  type ParseResult,
+  type Predicate,
+  type Refine,
+  type Refinement
 } from 'is-kit';
 import type { OptionalObjectKeys, RequiredObjectKeys } from 'is-kit';
 
@@ -157,6 +169,165 @@ if (isTypedArray(dataViewOrBytes)) {
   const dataView: DataView = dataViewOrBytes;
   void dataView;
 }
+
+// it: exposes success evidence without changing control-flow narrowing
+const positiveCondition = constraint((n: number) => n > 0);
+const positiveNumber = and(isNumberPrimitive, positiveCondition);
+const check: Check<unknown, number> = positiveNumber;
+// @ts-expect-error: A plain boolean callback lacks the private output marker.
+const unmarked: Check<number, number> = (n: number) => n > 0;
+// @ts-expect-error: The declaration's unique symbol is private.
+import { checkOutput } from 'is-kit';
+declare const numberOrText: number | string;
+if (!check(numberOrText)) {
+  // @ts-expect-error: A failed constraint can still receive a number.
+  numberOrText.toUpperCase();
+} else {
+  // @ts-expect-error: A Check returns boolean and does not narrow the argument.
+  numberOrText.toFixed();
+}
+// @ts-expect-error: A success-only Check cannot be used as a predicate.
+const invalidPredicate: Predicate<number> = check;
+// @ts-expect-error: The numeric condition cannot consume a string.
+and(isString, positiveCondition);
+// @ts-expect-error: A narrow check can't parse a wider input.
+safeParse(positiveCondition, numberOrText);
+
+const positiveResult = safeParse(check, numberOrText);
+if (positiveResult.valid) {
+  positiveResult.value.toFixed();
+} else {
+  // @ts-expect-error: Parse failure does not narrow the original value.
+  numberOrText.toUpperCase();
+}
+
+const erasedCheck: (value: unknown) => boolean = check;
+const erasedResult = safeParse(erasedCheck, numberOrText);
+if (erasedResult.valid) {
+  // @ts-expect-error: Assigning to a boolean function erases output evidence.
+  erasedResult.value.toFixed();
+}
+
+function composeCheck<A, B extends A, C extends B>(
+  first: Refinement<A, B> | Check<A, B>,
+  second: Check<B, C>
+): Check<A, C> {
+  return and(first, second);
+}
+const isOne = (n: number): n is 1 => n === 1;
+const checkedOne: Check<unknown, 1> = and(check, (n): n is 1 => {
+  const numericInput: number = n;
+  // @ts-expect-error: The condition is contextually typed as number.
+  const textInput: string = n;
+  return numericInput === 1;
+});
+const checkedOneResult: ParseResult<1> = safeParse(checkedOne, numberOrText);
+const legacyOne: Predicate<1> = and<number, 1>(isNumberPrimitive, isOne);
+void composeCheck;
+void checkedOneResult;
+const oneWithPositiveConstraint: Check<unknown, 1> = and(
+  legacyOne,
+  positiveCondition
+);
+void legacyOne;
+void oneWithPositiveConstraint;
+
+// it: composes a nested check with union evidence in a known input domain
+declare const oneEvidence: Refine<number, 1> | Check<number, 1>;
+const nestedCheck = and(and(isNumberPrimitive, positiveCondition), oneEvidence);
+type NestedCheck = PublishedAssert<
+  PublishedTypeEqual<typeof nestedCheck, Check<unknown, 1>>
+>;
+const nestedCheckPreserved: NestedCheck = true;
+void nestedCheckPreserved;
+
+function composeWiderCheck<A, B extends A, C>(
+  first: Check<A, B>,
+  second: Refinement<B | C, C> | Check<B | C, C>
+): Check<A, B & C> {
+  return and(first, second);
+}
+void composeWiderCheck;
+
+// it: preserves prior evidence when a wider stage succeeds
+const isOneOrText = (value: string | number): value is 1 | string =>
+  value === 1 || typeof value === 'string';
+const widerSecond: Check<unknown, 1> = and<unknown, 1, 1 | string>(
+  checkedOne,
+  isOneOrText
+);
+const widerSecondCheck: Check<unknown, 1> = and<unknown, 1, number>(
+  checkedOne,
+  positiveCondition
+);
+const isTwo = (value: number): value is 2 => value === 2;
+const disjoint: Check<unknown, never> = and(checkedOne, isTwo);
+declare const needsNever: Check<never, never>;
+const stillImpossible: Check<unknown, never> = and(disjoint, needsNever);
+void widerSecond;
+void widerSecondCheck;
+void stillImpossible;
+
+// it: enforces the second stage's input even with explicit output types
+declare const impossibleNumber: Check<number, never>;
+declare const impossibleText: Refinement<string, never>;
+const isStringOnly = (value: string): value is string =>
+  typeof value === 'string';
+// @ts-expect-error: A string precondition cannot supply numeric input.
+and<unknown, string, never>(isString, impossibleNumber);
+// @ts-expect-error: A numeric precondition cannot supply text input.
+and<unknown, 1, never>(checkedOne, impossibleText);
+// @ts-expect-error: A wider second stage must still accept the first output.
+and<unknown, string, number>(isString, positiveCondition);
+// @ts-expect-error: A known output cannot change the second stage's domain.
+and<unknown, 1, string>(checkedOne, isStringOnly);
+// @ts-expect-error: Exposing 1 requires evidence for 1 from an operand.
+and<unknown, number, 1>(isNumberPrimitive, positiveCondition);
+// @ts-expect-error: A successful check for 1 cannot pass 1 to a never input.
+and(checkedOne, needsNever);
+
+// it: rejects checks at APIs requiring guard or refinement evidence
+// @ts-expect-error: The first stage of andAll must be a guard or refinement.
+andAll(check);
+// @ts-expect-error: Variadic andAll steps require refinements.
+andAll(isNumberPrimitive, positiveCondition);
+// @ts-expect-error: The tuple form requires refinements too.
+andAll(isNumberPrimitive, [positiveCondition] as const);
+// @ts-expect-error: or requires guard or refinement evidence.
+or(check, isNumberPrimitive);
+// @ts-expect-error: or also rejects a check as the second operand.
+or(isNumberPrimitive, check);
+// @ts-expect-error: not requires a guard or refinement.
+not(check);
+// @ts-expect-error: Curried parsing requires a guard or refinement.
+safeParseWith(check);
+// @ts-expect-error: Standard Schema adaptation requires a guard.
+toStandardSchema(check);
+
+const andReturnTypePreserved: PublishedTypeEqual<
+  ReturnType<typeof and>,
+  Refinement<unknown, unknown>
+> = true;
+type LegacyAnd = <A, B extends A, C extends B>(
+  precondition: Refinement<A, B>,
+  condition: Refine<NoInfer<B>, C>
+) => Refinement<A, C>;
+const andParametersPreserved: PublishedTypeEqual<
+  Parameters<typeof and>,
+  Parameters<LegacyAnd>
+> = true;
+const parseReturnTypePreserved: PublishedTypeEqual<
+  ReturnType<typeof safeParse>,
+  ParseResult<unknown>
+> = true;
+const parseParametersPreserved: PublishedTypeEqual<
+  Parameters<typeof safeParse>,
+  [(value: unknown) => boolean, unknown]
+> = true;
+void andReturnTypePreserved;
+void andParametersPreserved;
+void parseReturnTypePreserved;
+void parseParametersPreserved;
 
 // it: composes Compiler API refinements over a known input domain
 const isCallWithIdentifierExpression = and(

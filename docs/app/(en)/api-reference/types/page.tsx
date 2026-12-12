@@ -42,6 +42,11 @@ const primaryTypes = [
       'Narrows a known input type A to a subtype B. Refine is a readability alias for Refinement.'
   },
   {
+    name: 'Check<A, B>',
+    description:
+      'A boolean check over input type A. Successful parsing exposes type B without narrowing the original input.'
+  },
+  {
     name: 'ParseResult<T>',
     description:
       'The tagged valid/value result returned by safeParse and related helpers.'

@@ -7,6 +7,24 @@ import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.predicate);
 
+const checkSample = `import { and, constraint, isNumberPrimitive, safeParse } from 'is-kit';
+
+const positive = and(isNumberPrimitive, constraint((n: number) => n > 0));
+const positiveFinite = and(
+  positive,
+  constraint((n: number) => Number.isFinite(n))
+);
+
+function describe(input: number | string) {
+  const result = safeParse(positive, input);
+  if (result.valid) return result.value.toFixed();
+  return typeof input === 'string' ? input.toUpperCase() : 'Not positive';
+}
+
+describe(-1); // 'Not positive'
+safeParse(positive, Infinity); // { valid: true, value: Infinity }
+safeParse(positiveFinite, Infinity); // { valid: false }`;
+
 const sample = `import { predicateToRefine, and, isNumber } from 'is-kit';
 
 const isPositive = predicateToRefine<number>((n) => n > 0);
@@ -44,9 +62,39 @@ export default function PredicatePage() {
         <Stack gap='xs'>
           <Heading variant='h1'>predicate</Heading>
           <Paragraph>
-            Helpers to adapt boolean predicates to refinements.
+            Compose boolean conditions with type evidence from guards.
           </Paragraph>
         </Stack>
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Heading variant='h2'>Success-oriented checks</Heading>
+        <Paragraph>
+          Use <code>constraint</code> for a condition on values of a known type.
+          It returns a boolean <code>Check&lt;A, A&gt;</code> with the
+          callback&apos;s input type as its successful output bound. A type
+          predicate makes a claim about both success and failure. Calling a
+          check leaves the original input type intact on both branches, since a
+          value of the successful type may fail the condition.
+        </Paragraph>
+        <Paragraph>
+          At runtime, a check is indistinguishable from an ordinary boolean
+          function. Its output marker exists only in TypeScript, and{' '}
+          <code>constraint</code> returns the original function.
+        </Paragraph>
+        <CodeBlock code={checkSample} language='ts' />
+        <Paragraph>
+          Binary <code>and</code> composes checks with guards, refinements, or
+          other checks. <code>safeParse</code> exposes the successful type
+          through <code>result.value</code>. APIs such as <code>andAll</code>,{' '}
+          <code>or</code>, <code>not</code>, <code>safeParseWith</code>, and{' '}
+          <code>toStandardSchema</code> require guards or refinements. A
+          composed check relies on the success claims of upstream guards and
+          caller-defined refinements. Those claims still need to match what the
+          callbacks verify.
+        </Paragraph>
+      </Stack>
+      <Stack variant='section' gap='md'>
+        <Heading variant='h2'>Predicate refinements</Heading>
         <CodeBlock code={sample} language='ts' />
       </Stack>
       <Stack variant='section' gap='md'>
