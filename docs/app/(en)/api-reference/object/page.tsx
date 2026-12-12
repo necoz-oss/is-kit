@@ -82,6 +82,10 @@ const isAnimal = isInstanceOf(Animal);
 isAnimal(new Dog()); // true
 isAnimal({}); // false`;
 
+const typedArrayNarrowedType = `if (isTypedArray(value)) {
+  // value: ArrayBufferView & { readonly BYTES_PER_ELEMENT?: unknown }
+}`;
+
 export default function ObjectPage() {
   return (
     <ApiReferenceLayout currentHref={API_REFERENCE_PATHS.object}>
@@ -104,38 +108,90 @@ export default function ObjectPage() {
             such as class instances or objects inheriting from a custom{' '}
             <code>null</code>-prototype parent.
           </Paragraph>
-          <Paragraph>
-            <code className='mr-1'>isIterable</code> and{' '}
-            <code>isAsyncIterable</code> only check that{' '}
-            <code>Symbol.iterator</code> or <code>Symbol.asyncIterator</code> is
-            a callable method. They never invoke it, so passing the guard does
-            not guarantee that the method returns a valid iterator or that
-            iteration will succeed. <code className='mr-1'>isIterable</code>
-            also accepts primitive strings, such as <code>'hello'</code>,
-            because strings implement the iterable protocol; v1.17.1 and earlier
-            returned <code>false</code> for them.
-          </Paragraph>
-          <Paragraph>
-            <code className='mr-1'>isTypedArray</code> narrows to{' '}
-            <code>
-              ArrayBufferView &amp; {'{ readonly BYTES_PER_ELEMENT?: unknown }'}
-            </code>
-            . The runtime check reads the typed array brand, not{' '}
-            <code>BYTES_PER_ELEMENT</code>, so the type promises nothing about
-            that member. An <code>ArrayBufferView</code>, or a{' '}
-            <code>DataView</code> in a union such as{' '}
-            <code>DataView | Uint8Array</code>, stays in the false branch. The
-            type is structural and cannot carry the brand: a value typed exactly
-            as <code>DataView</code>, a value typed as a typed array that is not
-            one at runtime (such as a <code>Proxy</code> around a{' '}
-            <code>Uint8Array</code>), and an object type that declares{' '}
-            <code>buffer</code>, <code>byteLength</code>,{' '}
-            <code>byteOffset</code> and <code>BYTES_PER_ELEMENT</code> all leave
-            the false branch even though <code>isTypedArray</code> returns{' '}
-            <code>false</code> for them.
-          </Paragraph>
         </Stack>
         <CodeBlock code={sample} language='ts' />
+      </Stack>
+
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>isIterable and isAsyncIterable</Heading>
+          <Paragraph>
+            Both guards check for a callable iterator method without invoking
+            it.
+          </Paragraph>
+          <ul className='list-disc space-y-2 pl-5'>
+            <li>
+              <code className='mr-1'>isIterable</code> checks{' '}
+              <code>Symbol.iterator</code>, and{' '}
+              <code className='mr-1'>isAsyncIterable</code> checks{' '}
+              <code>Symbol.asyncIterator</code>. Either guard only checks that
+              the method is callable.
+            </li>
+            <li>
+              The method is never invoked. Passing the guard does not guarantee
+              that it returns a valid iterator or that iteration will succeed.
+            </li>
+            <li>
+              <code className='mr-1'>isIterable</code> also accepts primitive
+              strings, such as <code>&apos;hello&apos;</code>, because strings
+              implement the iterable protocol. v1.17.1 and earlier returned{' '}
+              <code>false</code> for them.
+            </li>
+          </ul>
+        </Stack>
+      </Stack>
+
+      <Stack variant='section' gap='md'>
+        <Stack gap='xs'>
+          <Heading variant='h2'>isTypedArray</Heading>
+          <Paragraph>
+            <code className='mr-1'>isTypedArray</code> narrows to:
+          </Paragraph>
+          <CodeBlock code={typedArrayNarrowedType} language='ts' />
+          <Heading variant='h3'>Runtime behavior</Heading>
+          <ul className='list-disc space-y-2 pl-5'>
+            <li>
+              The runtime check reads the typed array brand, not{' '}
+              <code>BYTES_PER_ELEMENT</code>.
+            </li>
+            <li>
+              The type therefore promises nothing about{' '}
+              <code>BYTES_PER_ELEMENT</code>; it is typed conservatively as an
+              optional <code>readonly unknown</code>.
+            </li>
+          </ul>
+          <Heading variant='h3'>
+            TypeScript structural-typing limitations
+          </Heading>
+          <Paragraph>
+            The narrowed type is structural and cannot carry the runtime brand.
+          </Paragraph>
+          <ul className='list-disc space-y-2 pl-5'>
+            <li>
+              An <code>ArrayBufferView</code>, or a <code>DataView</code> in a
+              union such as <code>DataView | Uint8Array</code>, stays in the
+              false branch.
+            </li>
+            <li>
+              These values leave the false branch even though{' '}
+              <code>isTypedArray</code> returns <code>false</code> for them:
+              <ul className='mt-2 list-disc space-y-2 pl-5'>
+                <li>
+                  a value typed exactly as <code>DataView</code>
+                </li>
+                <li>
+                  a value typed as a typed array that is not one at runtime,
+                  such as a <code>Proxy</code> around a <code>Uint8Array</code>
+                </li>
+                <li>
+                  an object type that declares <code>buffer</code>,{' '}
+                  <code>byteLength</code>, <code>byteOffset</code>, and{' '}
+                  <code>BYTES_PER_ELEMENT</code>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </Stack>
       </Stack>
     </ApiReferenceLayout>
   );
