@@ -76,14 +76,21 @@ export default function PredicatePage() {
           check leaves the original input type intact on both branches, since a
           value of the successful type may fail the condition.
         </Paragraph>
+        <Paragraph>
+          At runtime, a check is indistinguishable from an ordinary boolean
+          function. Its output marker exists only in TypeScript, and{' '}
+          <code>constraint</code> returns the original function.
+        </Paragraph>
         <CodeBlock code={checkSample} language='ts' />
         <Paragraph>
           Binary <code>and</code> composes checks with guards, refinements, or
           other checks. <code>safeParse</code> exposes the successful type
-          through <code>result.value</code>. These are the Check-aware
-          combinator and parser in this release. A composed check relies on the
-          success claims of upstream guards and caller-defined refinements.
-          Those claims still need to match what the callbacks verify.
+          through <code>result.value</code>. APIs such as <code>andAll</code>,{' '}
+          <code>or</code>, <code>not</code>, <code>safeParseWith</code>, and{' '}
+          <code>toStandardSchema</code> require guards or refinements. A
+          composed check relies on the success claims of upstream guards and
+          caller-defined refinements. Those claims still need to match what the
+          callbacks verify.
         </Paragraph>
       </Stack>
       <Stack variant='section' gap='md'>

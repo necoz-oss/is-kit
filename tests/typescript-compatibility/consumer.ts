@@ -1,6 +1,7 @@
 import * as ts from 'typescript-api';
 import {
   and,
+  andAll,
   constraint,
   equalsKey,
   hasKey,
@@ -11,13 +12,16 @@ import {
   isString,
   isTypedArray,
   narrowKeyTo,
+  not,
   oneOf,
   optionalKey,
+  or,
   struct,
   refineDefinedKey,
   refineIndex,
   refineKey,
   safeParse,
+  safeParseWith,
   toStandardSchema,
   typedStruct,
   type Check,
@@ -213,6 +217,8 @@ function composeCheck<A, B extends A, C extends B>(
 const isOne = (n: number): n is 1 => n === 1;
 const checkedOne: Check<unknown, 1> = and(check, (n): n is 1 => {
   const numericInput: number = n;
+  // @ts-expect-error: The condition is contextually typed as number.
+  const textInput: string = n;
   return numericInput === 1;
 });
 const checkedOneResult: ParseResult<1> = safeParse(checkedOne, numberOrText);
@@ -225,6 +231,78 @@ const oneWithPositiveConstraint: Check<unknown, 1> = and(
 );
 void legacyOne;
 void oneWithPositiveConstraint;
+
+// it: composes a nested check with union evidence in a known input domain
+declare const oneEvidence: Refine<number, 1> | Check<number, 1>;
+const nestedCheck = and(and(isNumberPrimitive, positiveCondition), oneEvidence);
+type NestedCheck = PublishedAssert<
+  PublishedTypeEqual<typeof nestedCheck, Check<unknown, 1>>
+>;
+const nestedCheckPreserved: NestedCheck = true;
+void nestedCheckPreserved;
+
+function composeWiderCheck<A, B extends A, C>(
+  first: Check<A, B>,
+  second: Refinement<B | C, C> | Check<B | C, C>
+): Check<A, B & C> {
+  return and(first, second);
+}
+void composeWiderCheck;
+
+// it: preserves prior evidence when a wider stage succeeds
+const isOneOrText = (value: string | number): value is 1 | string =>
+  value === 1 || typeof value === 'string';
+const widerSecond: Check<unknown, 1> = and<unknown, 1, 1 | string>(
+  checkedOne,
+  isOneOrText
+);
+const widerSecondCheck: Check<unknown, 1> = and<unknown, 1, number>(
+  checkedOne,
+  positiveCondition
+);
+const isTwo = (value: number): value is 2 => value === 2;
+const disjoint: Check<unknown, never> = and(checkedOne, isTwo);
+declare const needsNever: Check<never, never>;
+const stillImpossible: Check<unknown, never> = and(disjoint, needsNever);
+void widerSecond;
+void widerSecondCheck;
+void stillImpossible;
+
+// it: enforces the second stage's input even with explicit output types
+declare const impossibleNumber: Check<number, never>;
+declare const impossibleText: Refinement<string, never>;
+const isStringOnly = (value: string): value is string =>
+  typeof value === 'string';
+// @ts-expect-error: A string precondition cannot supply numeric input.
+and<unknown, string, never>(isString, impossibleNumber);
+// @ts-expect-error: A numeric precondition cannot supply text input.
+and<unknown, 1, never>(checkedOne, impossibleText);
+// @ts-expect-error: A wider second stage must still accept the first output.
+and<unknown, string, number>(isString, positiveCondition);
+// @ts-expect-error: A known output cannot change the second stage's domain.
+and<unknown, 1, string>(checkedOne, isStringOnly);
+// @ts-expect-error: Exposing 1 requires evidence for 1 from an operand.
+and<unknown, number, 1>(isNumberPrimitive, positiveCondition);
+// @ts-expect-error: A successful check for 1 cannot pass 1 to a never input.
+and(checkedOne, needsNever);
+
+// it: rejects checks at APIs requiring guard or refinement evidence
+// @ts-expect-error: The first stage of andAll must be a guard or refinement.
+andAll(check);
+// @ts-expect-error: Variadic andAll steps require refinements.
+andAll(isNumberPrimitive, positiveCondition);
+// @ts-expect-error: The tuple form requires refinements too.
+andAll(isNumberPrimitive, [positiveCondition] as const);
+// @ts-expect-error: or requires guard or refinement evidence.
+or(check, isNumberPrimitive);
+// @ts-expect-error: or also rejects a check as the second operand.
+or(isNumberPrimitive, check);
+// @ts-expect-error: not requires a guard or refinement.
+not(check);
+// @ts-expect-error: Curried parsing requires a guard or refinement.
+safeParseWith(check);
+// @ts-expect-error: Standard Schema adaptation requires a guard.
+toStandardSchema(check);
 
 const andReturnTypePreserved: PublishedTypeEqual<
   ReturnType<typeof and>,

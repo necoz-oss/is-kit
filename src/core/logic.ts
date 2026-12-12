@@ -36,9 +36,11 @@ export function and<A, B extends A, C extends B>(
   precondition: Evidence<A, B>,
   condition: Check<NoInfer<B>, C>
 ): Check<A, C>;
+// WHY: The B intersection lets TypeScript infer the domain of a nested
+// precondition when the condition is a union, while keeping the domain check.
 export function and<A, B extends A, C extends B>(
   precondition: Check<A, B>,
-  condition: Evidence<NoInfer<B>, C>
+  condition: Evidence<B & NoInfer<B>, C>
 ): Check<A, C>;
 // WHY: A wider second stage may return evidence outside B. The intersection
 // retains the first stage's guarantee, and NoInfer keeps its domain check.

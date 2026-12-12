@@ -87,6 +87,9 @@ declare const evidence: Refinement<Domain, number> | Check<Domain, number>;
 expectType<Check<Domain, number>>(and(evidence, numeric));
 declare const oneEvidence: Refine<number, 1> | Check<number, 1>;
 expectType<Check<unknown, 1>>(and(positive, oneEvidence));
+expectType<Check<unknown, 1>>(
+  and(and(isNumberPrimitive, numeric), oneEvidence)
+);
 
 // it: preserves explicit instantiation and legacy overload reflection
 expectType<Check<Domain, number>>(
