@@ -13,6 +13,55 @@ describe('recordOf (key/value guards)', () => {
     expect(guard({})).toBe(true);
   });
 
+  it('does not validate inherited Object.prototype members as entries', () => {
+    const guard = recordOf(isString, isNumber);
+    const value: Record<string, unknown> = { a: 1 };
+
+    // Regression (#531): the narrowed type includes inherited values because
+    // dynamic access can resolve to them even though they are not own entries.
+    expect(guard(value)).toBe(true);
+    expect(Object.hasOwn(value, 'toString')).toBe(false);
+    expect(typeof value.toString).toBe('function');
+    expect(Object.hasOwn(value, 'constructor')).toBe(false);
+    expect(typeof value.constructor).toBe('function');
+  });
+
+  it('validates an own property that shadows an inherited member', () => {
+    const guard = recordOf(isString, isNumber);
+
+    expect(guard({ toString: 1 })).toBe(true);
+    expect(guard({ toString: 'not a number' })).toBe(false);
+    expect(guard({ constructor: 1 })).toBe(true);
+    expect(guard({ constructor: 'not a number' })).toBe(false);
+  });
+
+  it('accepts null-prototype records without inherited members', () => {
+    const guard = recordOf(isString, isNumber);
+    const value = Object.create(null);
+    value.a = 1;
+
+    expect(guard(value)).toBe(true);
+    expect(Object.hasOwn(value, 'toString')).toBe(false);
+    expect(value.toString).toBeUndefined();
+  });
+
+  it('keeps literal prototype keys optional while validating own values', () => {
+    const isPrototypeKey = (
+      k: unknown
+    ): k is 'a' | 'toString' | 'constructor' =>
+      k === 'a' || k === 'toString' || k === 'constructor';
+    const guard = recordOf(isPrototypeKey, isNumber);
+    const inheritedOnly: Record<string, unknown> = { a: 1 };
+
+    expect(guard(inheritedOnly)).toBe(true);
+    expect(Object.hasOwn(inheritedOnly, 'toString')).toBe(false);
+    expect(typeof inheritedOnly.toString).toBe('function');
+    expect(guard({ toString: 1 })).toBe(true);
+    expect(guard({ toString: 'not a number' })).toBe(false);
+    expect(guard({ constructor: 1 })).toBe(true);
+    expect(guard({ constructor: 'not a number' })).toBe(false);
+  });
+
   it('rejects objects inheriting fields from a custom null-prototype parent', () => {
     const parent = Object.create(null);
     parent.inherited = 'value';
