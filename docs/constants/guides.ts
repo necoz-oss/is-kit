@@ -11,7 +11,8 @@ export const GUIDE_PATHS = {
   propertyRefinement: '/guides/refine-properties-on-existing-types',
   recursiveTypeGuards: '/guides/recursive-type-guards',
   typescriptCompilerApi: '/guides/typescript-compiler-api',
-  validateUnknown: '/guides/validate-unknown-without-schema-library'
+  validateUnknown: '/guides/validate-unknown-without-schema-library',
+  compareSchemaLibraries: '/guides/compare-zod-valibot'
 } as const;
 
 export type GuidePath = (typeof GUIDE_PATHS)[keyof typeof GUIDE_PATHS];
@@ -72,6 +73,13 @@ export const GUIDE_ITEMS: GuideItem[] = [
     navigationLabel: 'Validate unknown',
     description:
       'Validate untrusted TypeScript values with small composable guards and a lightweight tagged result.'
+  },
+  {
+    href: GUIDE_PATHS.compareSchemaLibraries,
+    title: 'Compare is-kit with Zod and Valibot',
+    navigationLabel: 'Compare with Zod and Valibot',
+    description:
+      'Choose between guard-first and schema-first validation, and use is-kit alongside Zod or Valibot.'
   },
   {
     href: GUIDE_PATHS.heyApiTypedStruct,
