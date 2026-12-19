@@ -970,6 +970,7 @@ For detailed API pages and more examples, see:
 - [Refine properties on existing TypeScript types](https://is-kit.dev/guides/refine-properties-on-existing-types)
 - [Advanced property refinement with the TypeScript Compiler API](https://is-kit.dev/guides/typescript-compiler-api)
 - [Validate unknown without a schema library](https://is-kit.dev/guides/validate-unknown-without-schema-library)
+- [Compare is-kit with Zod and Valibot](https://is-kit.dev/guides/compare-zod-valibot)
 - [API reference](https://is-kit.dev/api-reference)
 - [Documentation home](https://is-kit.dev/)
 

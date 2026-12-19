@@ -78,6 +78,11 @@ const GUIDE_METADATA = {
       'Validate unknown TypeScript values with small composable type guards and safeParse, without adopting a schema-first validation workflow.',
     image: '/iskit_guide4.gif',
     imageAlt: 'Validate unknown in TypeScript without a schema library'
+  },
+  [GUIDE_PATHS.compareSchemaLibraries]: {
+    title: 'is-kit vs Zod and Valibot: Guard-first and Schema-first | is-kit',
+    description:
+      'Compare guard-first TypeScript narrowing with schema-first parsing in Zod and Valibot, with dated bundle-size measurements and patterns for using them together.'
   }
 } as const satisfies Record<GuidePath, GuideMetadataCopy>;
 
