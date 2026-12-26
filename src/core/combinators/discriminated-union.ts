@@ -281,6 +281,30 @@ const isFallbackDataDescriptor = (
   'value' in descriptor &&
   !isFunction(descriptor.value);
 
+const isSameNativeMember = (member: unknown, localMember: unknown): boolean =>
+  isFunction(member) && isFunction(localMember)
+    ? Function.prototype.toString.call(member) ===
+      Function.prototype.toString.call(localMember)
+    : Object.is(member, localMember);
+
+const hasOnlyNativeMembers = (prototype: object): boolean =>
+  Reflect.ownKeys(prototype).every((key) => {
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, key);
+    const localDescriptor = Object.getOwnPropertyDescriptor(
+      Object.prototype,
+      key
+    );
+    return (
+      localDescriptor !== undefined &&
+      isSameNativeMember(descriptor?.value, localDescriptor.value) &&
+      isSameNativeMember(descriptor?.get, localDescriptor.get) &&
+      isSameNativeMember(descriptor?.set, localDescriptor.set)
+    );
+  });
+
+const isNativeObjectPrototype = (prototype: object): boolean =>
+  prototype === Object.prototype || hasOnlyNativeMembers(prototype);
+
 // WHY: Fallback variants copy only own data-property descriptors. A custom
 // prototype, accessor, or method can provide fields represented by the payload
 // type but omitted or changed on the decoded value, so reject all three forms.
@@ -290,7 +314,7 @@ const isFallbackPayload = (
   if (!isPlainObject(value)) return false;
 
   const prototype = Object.getPrototypeOf(value);
-  if (prototype !== null && prototype !== Object.prototype) return false;
+  if (prototype !== null && !isNativeObjectPrototype(prototype)) return false;
 
   for (const key of Reflect.ownKeys(value)) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);

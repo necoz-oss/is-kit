@@ -4,6 +4,7 @@ import {
   typedStruct
 } from '@/core/combinators';
 import { isNumber, isString } from '@/core/primitive';
+import { runInNewContext } from 'node:vm';
 
 describe('discriminatedUnion', () => {
   type Event =
@@ -328,6 +329,70 @@ describe('discriminatedUnion', () => {
       value: { 1: 'unknown', message: 'Unknown event.' }
     });
   });
+
+  it('accepts a plain fallback payload created in another realm', () => {
+    const crossRealmPayload = runInNewContext('({ message: "unsupported" })');
+    const classifyEvent = discriminatedUnionWithFallback<Event>()(
+      'kind',
+      ['click', 'scroll'],
+      {
+        click: typedStruct<ClickEvent>()({
+          kind: (value): value is 'click' => value === 'click',
+          x: isNumber,
+          y: isNumber
+        }),
+        scroll: typedStruct<ScrollEvent>()({
+          kind: (value): value is 'scroll' => value === 'scroll',
+          delta: isNumber
+        })
+      },
+      { tag: 'unknown', create: () => crossRealmPayload }
+    );
+
+    expect(classifyEvent({ kind: 'hover' })).toEqual({
+      valid: true,
+      value: { kind: 'unknown', message: 'unsupported' }
+    });
+  });
+
+  it.each([
+    ['adds a field', 'Object.prototype.message = "unsupported"'],
+    [
+      'overwrites a native method with data',
+      'Object.prototype.toString = "unsupported"'
+    ],
+    [
+      'overwrites a native method with another function',
+      'Object.prototype.toString = () => "unsupported"'
+    ],
+    [
+      'overwrites a native method with an accessor',
+      'Object.defineProperty(Object.prototype, "toString", { get: () => "unsupported" })'
+    ]
+  ])(
+    'rejects a cross-realm fallback payload whose prototype %s',
+    (_, setup) => {
+      const crossRealmPayload = runInNewContext(`${setup}; ({})`);
+      const classifyEvent = discriminatedUnionWithFallback<Event>()(
+        'kind',
+        ['click', 'scroll'],
+        {
+          click: typedStruct<ClickEvent>()({
+            kind: (value): value is 'click' => value === 'click',
+            x: isNumber,
+            y: isNumber
+          }),
+          scroll: typedStruct<ScrollEvent>()({
+            kind: (value): value is 'scroll' => value === 'scroll',
+            delta: isNumber
+          })
+        },
+        { tag: 'unknown', create: () => crossRealmPayload }
+      );
+
+      expect(classifyEvent({ kind: 'hover' })).toEqual({ valid: false });
+    }
+  );
 
   it('rejects non-plain fallback payloads', () => {
     const nonPlainPayloads = [
