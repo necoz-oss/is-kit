@@ -70,12 +70,14 @@ if (failure.issues !== undefined) {
 }`;
 
 const nestedValidation = `import { isString, struct, toStandardSchema } from 'is-kit';
+import { type } from 'arktype';
 import * as z from 'zod';
 import * as v from 'valibot';
 
-// is-kit 1.18.1, Zod 4.6.7, Valibot 1.6.0
+// is-kit 1.18.1, ArkType 3.0.11, Zod 4.6.7, Valibot 1.6.0
 const schemas = [
   ['is-kit', toStandardSchema(struct({ profile: struct({ name: isString }) }))],
+  ['ArkType', type({ profile: { name: 'string' } })],
   ['Zod', z.object({ profile: z.object({ name: z.string() }) })],
   ['Valibot', v.object({ profile: v.object({ name: v.string() }) })],
 ] as const;
@@ -268,7 +270,7 @@ export default function StandardSchemaValidatorsGuidePage() {
           />
         }
         title='Use Standard Schema validators with is-kit'
-        description='Await Zod or Valibot validation, work with the returned output, and keep is-kit Guards focused on original-input evidence.'
+        description='Await Zod, ArkType, or Valibot validation, work with the returned output, and keep is-kit Guards focused on original-input evidence.'
       />
 
       <GuideSection title='The recommended pattern'>
@@ -343,10 +345,10 @@ if (result.issues === undefined) {
       >
         <Paragraph>
           The same invalid nested field produces different diagnostics through
-          the shared interface. This example uses the pinned is-kit 1.18.1, Zod
-          4.6.7, and Valibot 1.6.0 versions. Both inputs go through{' '}
-          <code>~standard.validate</code>; <code>await</code> handles either a
-          synchronous result or a Promise.
+          the shared interface. This example uses the pinned is-kit 1.18.1,
+          ArkType 3.0.11, Zod 4.6.7, and Valibot 1.6.0 versions. Both inputs go
+          through <code>~standard.validate</code>; <code>await</code> handles
+          either a synchronous result or a Promise.
         </Paragraph>
         <CodeBlock code={nestedValidation} language='ts' />
         <Paragraph>
@@ -371,6 +373,15 @@ if (result.issues === undefined) {
               ]
             },
             {
+              key: 'arktype',
+              cells: [
+                'ArkType 3.0.11',
+                "{ value: { profile: { name: 'Ada' } } } (same input reference)",
+                'must be a string',
+                "['profile', 'name']"
+              ]
+            },
+            {
               key: 'zod',
               cells: [
                 'Zod 4.6.7',
@@ -391,8 +402,10 @@ if (result.issues === undefined) {
           ]}
         />
         <Paragraph>
-          Zod provides string path segments; Valibot provides object segments
-          with keys and extra context. A form can map either available path to{' '}
+          Zod and ArkType provide string path arrays. Valibot provides object
+          segments with keys and extra context. ArkType 3.0.11 preserves the
+          valid input reference in this example, while Zod and Valibot return a
+          new object. A form can map each available path to{' '}
           <code>profile.name</code> after handling its segment shape. is-kit
           supplies no path, so show its generic issue as a form-level error. Do
           not invent a field path from the rejected input or message.
@@ -400,8 +413,9 @@ if (result.issues === undefined) {
         <Paragraph>
           Standard Schema makes these validators usable through one interface;
           it does not promise equivalent diagnostics. When a form needs
-          field-level feedback, a schema-first validator such as Zod or Valibot
-          may be a better fit than an is-kit guard adapted at the form boundary.
+          field-level feedback, a schema-first validator such as Zod, ArkType,
+          or Valibot may be a better fit than an is-kit guard adapted at the
+          form boundary.
         </Paragraph>
       </GuideSection>
 
@@ -461,9 +475,9 @@ if (result.issues === undefined) {
           ]}
         />
         <Paragraph>
-          These observations use Zod 4.6.7 and Valibot 1.6.0. Other Standard
-          Schema implementations may transform, mutate, or complete
-          asynchronously in different ways.
+          These observations use Zod 4.6.7, Valibot 1.6.0, and ArkType 3.0.11.
+          Other Standard Schema implementations may transform, mutate, or
+          complete asynchronously in different ways.
         </Paragraph>
         <Paragraph>
           <strong>String-to-number coercion.</strong> Success can accept a

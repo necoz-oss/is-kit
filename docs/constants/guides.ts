@@ -100,7 +100,7 @@ export const GUIDE_ITEMS: GuideItem[] = [
     title: 'Use Standard Schema validators with is-kit',
     navigationLabel: 'Standard Schema validators',
     description:
-      'Await Zod or Valibot validation, use the returned output, and keep is-kit Guards focused on original-input evidence.'
+      'Await Zod, ArkType, or Valibot validation, use the returned output, and keep is-kit Guards focused on original-input evidence.'
   }
 ];
 

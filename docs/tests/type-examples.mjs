@@ -186,13 +186,25 @@ const assertInteropGuarantees = async () => {
 };
 
 const assertNestedValidationResults = async () => {
-  const [kit, z, v] = await Promise.all([
+  const [kit, arktype, z, v] = await Promise.all([
     import('is-kit'),
+    import('arktype'),
     import('zod'),
     import('valibot')
   ]);
+  const arktypeUser = arktype.type({ profile: { name: 'string' } });
   const valid = { profile: { name: 'Ada' } };
   const invalid = { profile: { name: 42 } };
+  const arktypeSuccess = await arktypeUser['~standard'].validate(valid);
+  const arktypeFailure = await arktypeUser['~standard'].validate(invalid);
+  assert.deepEqual(arktypeSuccess.value, valid);
+  assert.equal(arktypeSuccess.value === valid, true);
+  assert.equal(arktypeSuccess.typed, undefined);
+  assert.equal(arktypeFailure.issues?.length, 1);
+  assert.equal(arktypeFailure.issues[0].message, 'must be a string');
+  assert.deepEqual(arktypeFailure.issues[0].path, ['profile', 'name']);
+  assert.equal(arktypeFailure.typed, undefined);
+
   const cases = [
     {
       schema: kit.toStandardSchema(
