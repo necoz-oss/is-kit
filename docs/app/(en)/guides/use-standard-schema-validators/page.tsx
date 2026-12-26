@@ -69,6 +69,26 @@ if (failure.issues !== undefined) {
   failure.issues[0]?.message;
 }`;
 
+const nestedValidation = `import { isString, struct, toStandardSchema } from 'is-kit';
+import * as z from 'zod';
+import * as v from 'valibot';
+
+// is-kit 1.18.1, Zod 4.6.7, Valibot 1.6.0
+const schemas = [
+  ['is-kit', toStandardSchema(struct({ profile: struct({ name: isString }) }))],
+  ['Zod', z.object({ profile: z.object({ name: z.string() }) })],
+  ['Valibot', v.object({ profile: v.object({ name: v.string() }) })],
+] as const;
+
+const valid: unknown = { profile: { name: 'Ada' } };
+const invalid: unknown = { profile: { name: 42 } };
+
+for (const [name, schema] of schemas) {
+  const success = await schema['~standard'].validate(valid);
+  const failure = await schema['~standard'].validate(invalid);
+  console.log(name, JSON.stringify({ success, failure }, null, 2));
+}`;
+
 const asyncSchemas = `import * as z from 'zod';
 import * as v from 'valibot';
 
@@ -314,6 +334,74 @@ if (result.issues === undefined) {
             parsing reference
           </TextLink>{' '}
           for further narrowing of that output.
+        </Paragraph>
+      </GuideSection>
+
+      <GuideSection
+        id='nested-validation-results'
+        title='Nested validation results'
+      >
+        <Paragraph>
+          The same invalid nested field produces different diagnostics through
+          the shared interface. This example uses the pinned is-kit 1.18.1, Zod
+          4.6.7, and Valibot 1.6.0 versions. Both inputs go through{' '}
+          <code>~standard.validate</code>; <code>await</code> handles either a
+          synchronous result or a Promise.
+        </Paragraph>
+        <CodeBlock code={nestedValidation} language='ts' />
+        <Paragraph>
+          These are the observed caller-visible fields. Run the example to
+          inspect each complete result object.
+        </Paragraph>
+        <GuideTable
+          columns={[
+            'Validator',
+            'Valid result',
+            'Invalid result',
+            'Issue path'
+          ]}
+          rows={[
+            {
+              key: 'is-kit',
+              cells: [
+                'is-kit 1.18.1',
+                '{ value: valid } (same input reference)',
+                "{ issues: [{ message: 'Invalid value' }] }",
+                'No path'
+              ]
+            },
+            {
+              key: 'zod',
+              cells: [
+                'Zod 4.6.7',
+                "{ value: { profile: { name: 'Ada' } } } (new object)",
+                'Invalid input: expected string, received number',
+                "['profile', 'name']"
+              ]
+            },
+            {
+              key: 'valibot',
+              cells: [
+                'Valibot 1.6.0',
+                "{ value: { profile: { name: 'Ada' } }, typed: true } (new object)",
+                'Invalid type: Expected string but received 42 (typed: false)',
+                "Two object segments with keys 'profile' and 'name'"
+              ]
+            }
+          ]}
+        />
+        <Paragraph>
+          Zod provides string path segments; Valibot provides object segments
+          with keys and extra context. A form can map either available path to{' '}
+          <code>profile.name</code> after handling its segment shape. is-kit
+          supplies no path, so show its generic issue as a form-level error. Do
+          not invent a field path from the rejected input or message.
+        </Paragraph>
+        <Paragraph>
+          Standard Schema makes these validators usable through one interface;
+          it does not promise equivalent diagnostics. When a form needs
+          field-level feedback, a schema-first validator such as Zod or Valibot
+          may be a better fit than an is-kit guard adapted at the form boundary.
         </Paragraph>
       </GuideSection>
 

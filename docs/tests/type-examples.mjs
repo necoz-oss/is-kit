@@ -185,6 +185,68 @@ const assertInteropGuarantees = async () => {
   });
 };
 
+const assertNestedValidationResults = async () => {
+  const [kit, z, v] = await Promise.all([
+    import('is-kit'),
+    import('zod'),
+    import('valibot')
+  ]);
+  const valid = { profile: { name: 'Ada' } };
+  const invalid = { profile: { name: 42 } };
+  const cases = [
+    {
+      schema: kit.toStandardSchema(
+        kit.struct({ profile: kit.struct({ name: kit.isString }) })
+      ),
+      message: 'Invalid value',
+      path: undefined,
+      pathTypes: undefined,
+      sameReference: true,
+      successTyped: undefined,
+      failureTyped: undefined
+    },
+    {
+      schema: z.object({ profile: z.object({ name: z.string() }) }),
+      message: 'Invalid input: expected string, received number',
+      path: ['profile', 'name'],
+      pathTypes: ['string', 'string'],
+      sameReference: false,
+      successTyped: undefined,
+      failureTyped: undefined
+    },
+    {
+      schema: v.object({ profile: v.object({ name: v.string() }) }),
+      message: 'Invalid type: Expected string but received 42',
+      path: ['profile', 'name'],
+      pathTypes: ['object', 'object'],
+      sameReference: false,
+      successTyped: true,
+      failureTyped: false
+    }
+  ];
+
+  for (const item of cases) {
+    const success = await item.schema['~standard'].validate(valid);
+    const failure = await item.schema['~standard'].validate(invalid);
+    assert.deepEqual(success.value, valid);
+    assert.equal(success.value === valid, item.sameReference);
+    assert.equal(success.typed, item.successTyped);
+    assert.equal(failure.issues?.length, 1);
+    assert.equal(failure.issues[0].message, item.message);
+    assert.deepEqual(
+      failure.issues[0].path?.map((segment) =>
+        typeof segment === 'object' ? segment.key : segment
+      ),
+      item.path
+    );
+    assert.deepEqual(
+      failure.issues[0].path?.map((segment) => typeof segment),
+      item.pathTypes
+    );
+    assert.equal(failure.typed, item.failureTyped);
+  }
+};
+
 const assertUnhandledPromiseRejection = async () => {
   const rejecting = {
     '~standard': {
@@ -263,6 +325,7 @@ try {
   if (process.argv[2] === undefined) {
     runPublishedExamples();
     await assertInteropGuarantees();
+    await assertNestedValidationResults();
     await assertUnhandledPromiseRejection();
     console.log(
       'Standard Schema documentation examples behaved as documented.'

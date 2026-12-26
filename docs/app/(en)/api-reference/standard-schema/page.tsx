@@ -65,6 +65,12 @@ export default function StandardSchemaPage() {
           <TextLink href={GUIDE_PATHS.standardSchemaValidators}>
             Standard Schema validators with is-kit
           </TextLink>
+          . For a side-by-side nested failure and field-path example, see{' '}
+          <TextLink
+            href={`${GUIDE_PATHS.standardSchemaValidators}#nested-validation-results`}
+          >
+            nested validation results
+          </TextLink>
           .
         </Paragraph>
       </Stack>
