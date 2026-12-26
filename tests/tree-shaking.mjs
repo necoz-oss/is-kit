@@ -65,9 +65,21 @@ const UNUSED_IS_STRING_MARKERS = [
   'isArrayBuffer',
   'isDataView',
   'isRegExp',
+  'Object.prototype.toString',
+  'Function.prototype.toString',
+  'Object.freeze',
+  'Error.isError',
+  'Date.prototype.getTime',
+  'RegExp.prototype',
+  'ArrayBuffer.prototype',
+  'DataView.prototype',
+  'Uint8Array.prototype',
   'Map.prototype',
+  'Map.prototype.entries',
   'Set.prototype',
+  'Set.prototype.values',
   'WeakMap.prototype',
+  'WeakSet.prototype',
   'BUILTIN_BRAND_SENTINEL',
   'OBJECT_CONSTRUCTOR_SOURCE'
 ];
@@ -75,6 +87,126 @@ const UNUSED_IS_STRING_MARKERS = [
 const SIZE_BUDGETS = {
   'is-string': { minified: 200, gzip: 180 },
   'is-number': { minified: 350, gzip: 250 }
+};
+
+const EXPECTED_PURE_GUARD_EXPORTS = [
+  'isString',
+  'isNumberPrimitive',
+  'isNaN',
+  'isInfiniteNumber',
+  'isFiniteNumber',
+  'isNumber',
+  'isInteger',
+  'isSafeInteger',
+  'isPositive',
+  'isNegative',
+  'isZero',
+  'isBoolean',
+  'isBigInt',
+  'isSymbol',
+  'isUndefined',
+  'isNull',
+  'isPrimitive',
+  'isFunction',
+  'isObject',
+  'isPlainObject',
+  'isArray',
+  'isDate',
+  'isRegExp',
+  'isMap',
+  'isSet',
+  'isWeakMap',
+  'isWeakSet',
+  'isPromiseLike',
+  'isIterable',
+  'isAsyncIterable',
+  'isArrayBuffer',
+  'isDataView',
+  'isTypedArray',
+  'isError',
+  'isURL',
+  'isBlob',
+  'isFile'
+];
+
+const EXPECTED_NESTED_PURE_GUARDS = [
+  'isInfiniteNumber',
+  'isPositive',
+  'isNegative',
+  'isZero'
+];
+
+const EXPECTED_PURE_CAPTURES = [
+  'objectToString',
+  'OBJECT_CONSTRUCTOR_SOURCE',
+  'BUILTIN_BRAND_SENTINEL',
+  'nativeIsError',
+  'dateGetTime',
+  'mapHas',
+  'setHas',
+  'weakMapHas',
+  'weakSetHas',
+  'regExpSource',
+  'arrayBufferByteLength',
+  'dataViewBuffer',
+  'typedArrayName',
+  'mapEntries',
+  'setValues'
+];
+
+const THROWING_FACTORIES = [
+  'struct',
+  'typedStruct',
+  'guardIn',
+  'discriminatedUnion',
+  'discriminatedUnionWithFallback'
+];
+
+const assertPackedPureAnnotations = (label, code) => {
+  assert.match(
+    code,
+    /\/\* @__PURE__ \*\//,
+    `${label} must preserve @__PURE__ annotations`
+  );
+  for (const name of EXPECTED_PURE_GUARD_EXPORTS) {
+    assert.match(
+      code,
+      new RegExp(`\\b(?:const|let|var) ${name} = /\\* @__PURE__ \\*/`),
+      `${label} must preserve @__PURE__ on ${name}`
+    );
+  }
+  for (const name of EXPECTED_NESTED_PURE_GUARDS) {
+    const initializer = code.match(
+      new RegExp(`\\b(?:const|let|var) ${name} = ([^;]+);`)
+    )?.[1];
+    assert.ok(initializer, `${label} is missing ${name}`);
+    assert.match(
+      initializer,
+      /^\/\* @__PURE__ \*\//,
+      `${label} must preserve the outer @__PURE__ on ${name}`
+    );
+    assert.match(
+      initializer,
+      /\/\* @__PURE__ \*\/\s*predicateToRefine\b/,
+      `${label} must preserve the nested @__PURE__ on ${name}`
+    );
+  }
+  for (const name of EXPECTED_PURE_CAPTURES) {
+    assert.match(
+      code,
+      new RegExp(`\\b(?:const|let|var) ${name} = /\\* @__PURE__ \\*/`),
+      `${label} must preserve @__PURE__ on ${name}`
+    );
+  }
+  for (const name of THROWING_FACTORIES) {
+    assert.equal(
+      new RegExp(
+        `/\\* @__PURE__ \\*/\\s*(?:async\\s+)?function ${name}\\b`
+      ).test(code),
+      false,
+      `${label} must not mark throwing factory ${name} as @__PURE__`
+    );
+  }
 };
 
 const assertNoMarkers = (code, markers, label) => {
@@ -193,22 +325,15 @@ try {
 
   const installed = join(consumerDirectory, 'node_modules/is-kit');
   const distMjs = readFileSync(join(installed, 'dist/index.mjs'), 'utf8');
+  const distCjs = readFileSync(join(installed, 'dist/index.js'), 'utf8');
   const packageJson = JSON.parse(
     readFileSync(join(installed, 'package.json'), 'utf8')
   );
 
   assert.equal(packageJson.sideEffects, false);
   assert.deepEqual(packageJson.dependencies ?? {}, {});
-  assert.match(
-    distMjs,
-    /\/\* @__PURE__ \*\//,
-    'packed ESM must preserve @__PURE__ annotations'
-  );
-  assert.equal(
-    /\/\* @__PURE__ \*\/\s*(?:async\s+)?function struct\b/.test(distMjs),
-    false,
-    'struct must not be marked @__PURE__ (construction can throw)'
-  );
+  assertPackedPureAnnotations('packed ESM', distMjs);
+  assertPackedPureAnnotations('packed CJS', distCjs);
 
   const bundlers = [
     {
@@ -375,14 +500,17 @@ export const run = (input) => isNumber(input);
     const captureEntry = join(consumerDirectory, 'intrinsic-capture.mjs');
     writeFileSync(
       captureEntry,
-      `import { isNaN, isFiniteNumber, isInteger, isSafeInteger, isArray, isNumber } from 'is-kit';
+      `import { isNaN, isFiniteNumber, isInteger, isSafeInteger, isArray, isNumber, isMap, isSet, isDate } from 'is-kit';
 export const run = {
   isNaN,
   isFiniteNumber,
   isInteger,
   isSafeInteger,
   isArray,
-  isNumber
+  isNumber,
+  isMap,
+  isSet,
+  isDate
 };
 `
     );
@@ -446,6 +574,57 @@ export const run = {
             guards.isArray({}),
             false,
             `${bundler.name} bundled isArray`
+          );
+        }
+      );
+      withReplacedIntrinsic(
+        Map.prototype,
+        'has',
+        () => true,
+        () => {
+          assert.equal(
+            guards.isMap(new Map()),
+            true,
+            `${bundler.name} bundled isMap`
+          );
+          assert.equal(
+            guards.isMap({}),
+            false,
+            `${bundler.name} bundled isMap rejects plain objects`
+          );
+        }
+      );
+      withReplacedIntrinsic(
+        Set.prototype,
+        'has',
+        () => true,
+        () => {
+          assert.equal(
+            guards.isSet(new Set()),
+            true,
+            `${bundler.name} bundled isSet`
+          );
+          assert.equal(
+            guards.isSet({}),
+            false,
+            `${bundler.name} bundled isSet rejects plain objects`
+          );
+        }
+      );
+      withReplacedIntrinsic(
+        Date.prototype,
+        'getTime',
+        () => Number.NaN,
+        () => {
+          assert.equal(
+            guards.isDate(new Date('2020-01-01T00:00:00.000Z')),
+            true,
+            `${bundler.name} bundled isDate`
+          );
+          assert.equal(
+            guards.isDate(new Date(Number.NaN)),
+            false,
+            `${bundler.name} bundled invalid Date`
           );
         }
       );
@@ -563,13 +742,18 @@ export const ran = true;
     const entry = join(consumerDirectory, 'side-effect-arg.mjs');
     writeFileSync(
       entry,
-      `import { define } from 'is-kit';
+      `import { and, arrayOf, define, oneOfValues, or, struct } from 'is-kit';
 let calls = 0;
 const probe = () => {
   calls += 1;
   return (value) => typeof value === 'string';
 };
 define(probe());
+and(probe(), probe());
+or(probe(), probe());
+arrayOf(probe());
+struct({ name: probe() });
+oneOfValues(probe());
 export const getCalls = () => calls;
 `
     );
@@ -578,8 +762,8 @@ export const getCalls = () => calls;
       const mod = await importBundled(minified, 'side-effect');
       assert.equal(
         mod.getCalls(),
-        1,
-        `${bundler.name} must evaluate define(probe()) argument side effects`
+        8,
+        `${bundler.name} must evaluate unused factory argument side effects`
       );
       console.log(`ok ${bundler.name.padEnd(8)} side-effect-arg`);
     }
@@ -677,12 +861,16 @@ export const run = { isArray, isMap, isSet, isDate, isRegExp };
     const entry = join(consumerDirectory, 'factory-throws.mjs');
     writeFileSync(
       entry,
-      `import { guardIn, typedStruct, discriminatedUnion } from 'is-kit';
+      `import { guardIn, typedStruct, discriminatedUnion, discriminatedUnionWithFallback } from 'is-kit';
 const errors = [];
 for (const [name, call] of [
   ['guardIn', () => guardIn(1)],
   ['typedStruct', () => typedStruct({ id: () => true })],
-  ['discriminatedUnion', () => discriminatedUnion('kind')]
+  ['discriminatedUnion', () => discriminatedUnion('kind')],
+  [
+    'discriminatedUnionWithFallback',
+    () => discriminatedUnionWithFallback('kind')
+  ]
 ]) {
   try {
     call();
@@ -702,8 +890,8 @@ export const getErrors = () => errors;
       const errors = mod.getErrors();
       assert.equal(
         errors.length,
-        3,
-        `${bundler.name} expected 3 factory throws`
+        4,
+        `${bundler.name} expected 4 factory throws`
       );
       for (const [name, message] of errors) {
         assert.match(
