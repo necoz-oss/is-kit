@@ -252,49 +252,65 @@ describe('safeJsonParse', () => {
   });
 
   it('returns valid=false for invalid JSON syntax without invoking the guard', () => {
-    const guard = jest.fn(isUser);
+    const calls: unknown[] = [];
+    const guard: typeof isUser = (value) => {
+      calls.push(value);
+      return isUser(value);
+    };
 
     expect(safeJsonParse('{"id":', guard)).toEqual({ valid: false });
-    expect(guard).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
   });
 
   it('returns valid=false when the decoded value fails the guard', () => {
-    const guard = jest.fn(isUser);
+    const calls: unknown[] = [];
+    const guard: typeof isUser = (value) => {
+      calls.push(value);
+      return isUser(value);
+    };
 
     expect(safeJsonParse('{"id":1,"name":"Ada"}', guard)).toEqual({
       valid: false
     });
-    expect(guard).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual({ id: 1, name: 'Ada' });
   });
 
   it('invokes the guard exactly once with the decoded value', () => {
+    const calls: unknown[] = [];
+    const guard: typeof isUser = (value) => {
+      calls.push(value);
+      return isUser(value);
+    };
+    const source = '{"id":"1","name":"Ada"}';
     const decoded = { id: '1', name: 'Ada' };
-    const guard = jest.fn((value: unknown): value is User => {
-      return isObject(value) && isString(value.id) && isString(value.name);
-    });
 
-    const result = safeJsonParse('{"id":"1","name":"Ada"}', guard);
+    const result = safeJsonParse(source, guard);
 
     expect(result).toEqual({ valid: true, value: decoded });
-    expect(guard).toHaveBeenCalledTimes(1);
-    expect(guard).toHaveBeenCalledWith(decoded);
-    expect(guard.mock.calls[0][0]).toEqual(decoded);
-    expect(guard.mock.calls[0][0]).not.toBe('{"id":"1","name":"Ada"}');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual(decoded);
+    expect(calls[0]).not.toBe(source);
+
+    if (result.valid) {
+      expect(result.value).toBe(calls[0]);
+    }
   });
 
   it('returns the exact decoded object reference received by the guard', () => {
-    let guardedValue: unknown;
-    const guard = (value: unknown): value is User => {
-      guardedValue = value;
-      return isObject(value) && isString(value.id) && isString(value.name);
+    const calls: unknown[] = [];
+    const guard: typeof isUser = (value) => {
+      calls.push(value);
+      return isUser(value);
     };
 
     const result = safeJsonParse('{"id":"1","name":"Ada"}', guard);
 
     expect(result.valid).toBe(true);
+    expect(calls).toHaveLength(1);
 
     if (result.valid) {
-      expect(result.value).toBe(guardedValue);
+      expect(result.value).toBe(calls[0]);
     }
   });
 
