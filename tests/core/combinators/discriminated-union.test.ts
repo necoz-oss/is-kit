@@ -355,29 +355,44 @@ describe('discriminatedUnion', () => {
     });
   });
 
-  it('rejects a cross-realm fallback payload that inherits a custom field', () => {
-    const crossRealmPayload = runInNewContext(
-      'Object.prototype.message = "unsupported"; ({})'
-    );
-    const classifyEvent = discriminatedUnionWithFallback<Event>()(
-      'kind',
-      ['click', 'scroll'],
-      {
-        click: typedStruct<ClickEvent>()({
-          kind: (value): value is 'click' => value === 'click',
-          x: isNumber,
-          y: isNumber
-        }),
-        scroll: typedStruct<ScrollEvent>()({
-          kind: (value): value is 'scroll' => value === 'scroll',
-          delta: isNumber
-        })
-      },
-      { tag: 'unknown', create: () => crossRealmPayload }
-    );
+  it.each([
+    ['adds a field', 'Object.prototype.message = "unsupported"'],
+    [
+      'overwrites a native method with data',
+      'Object.prototype.toString = "unsupported"'
+    ],
+    [
+      'overwrites a native method with another function',
+      'Object.prototype.toString = () => "unsupported"'
+    ],
+    [
+      'overwrites a native method with an accessor',
+      'Object.defineProperty(Object.prototype, "toString", { get: () => "unsupported" })'
+    ]
+  ])(
+    'rejects a cross-realm fallback payload whose prototype %s',
+    (_, setup) => {
+      const crossRealmPayload = runInNewContext(`${setup}; ({})`);
+      const classifyEvent = discriminatedUnionWithFallback<Event>()(
+        'kind',
+        ['click', 'scroll'],
+        {
+          click: typedStruct<ClickEvent>()({
+            kind: (value): value is 'click' => value === 'click',
+            x: isNumber,
+            y: isNumber
+          }),
+          scroll: typedStruct<ScrollEvent>()({
+            kind: (value): value is 'scroll' => value === 'scroll',
+            delta: isNumber
+          })
+        },
+        { tag: 'unknown', create: () => crossRealmPayload }
+      );
 
-    expect(classifyEvent({ kind: 'hover' })).toEqual({ valid: false });
-  });
+      expect(classifyEvent({ kind: 'hover' })).toEqual({ valid: false });
+    }
+  );
 
   it('rejects non-plain fallback payloads', () => {
     const nonPlainPayloads = [
