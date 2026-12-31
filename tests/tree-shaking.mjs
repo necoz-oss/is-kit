@@ -387,6 +387,31 @@ export const run = (input) => isString(input);
     }
   }
 
+  for (const name of ['instanceOf', 'isInstanceOf']) {
+    const entry = join(consumerDirectory, `${name}.mjs`);
+    writeFileSync(
+      entry,
+      `import { ${name} } from 'is-kit';
+export const run = ${name}(Date);
+`
+    );
+    for (const bundler of bundlers) {
+      const minified = await bundler.bundle(entry, true);
+      assertNoMarkers(
+        minified,
+        UNUSED_IS_STRING_MARKERS,
+        `${bundler.name} ${name}`
+      );
+      const mod = await importBundled(minified, `${name}-${bundler.name}`);
+      assert.equal(mod.run(new Date()), true);
+      assert.equal(mod.run({}), false);
+      const sizes = sizeOf(minified);
+      console.log(
+        `ok ${bundler.name.padEnd(8)} ${name} min=${sizes.minified} gzip=${sizes.gzip}`
+      );
+    }
+  }
+
   {
     const entry = join(consumerDirectory, 'is-number.mjs');
     writeFileSync(

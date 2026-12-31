@@ -150,8 +150,7 @@ const API_CATALOG = [
     href: '/api-reference/object',
     section: 'core',
     label: 'object',
-    summary:
-      'Object and built-in guards: array, date, map, set, isInstanceOf, …',
+    summary: 'Object and built-in guards: array, date, map, set, instanceOf, …',
     seoTitle: 'Object and Built-In Type Guards for TypeScript | is-kit',
     seoDescription:
       'Check objects, arrays, dates, maps, sets, promises, typed arrays, URLs, and other JavaScript built-ins with type guards.'

@@ -19,6 +19,7 @@ import {
   isURL,
   isBlob,
   isFile,
+  instanceOf,
   isInstanceOf
 } from '@/core/object';
 import { isString, isUndefined } from '@/core/primitive';
@@ -472,15 +473,22 @@ describe('core/object guards', () => {
     }
   });
 
-  it('creates a guard from a constructor with isInstanceOf', () => {
-    class Animal {}
-    class Dog extends Animal {}
-
-    const isAnimal = isInstanceOf(Animal);
-    expect(isAnimal(new Animal())).toBe(true);
-    expect(isAnimal(new Dog())).toBe(true);
-    expect(isAnimal({})).toBe(false);
+  it('exports the same factory under both names', () => {
+    expect(instanceOf).toBe(isInstanceOf);
   });
+
+  it.each([instanceOf, isInstanceOf])(
+    'creates a guard from a constructor',
+    (factory) => {
+      class Animal {}
+      class Dog extends Animal {}
+
+      const isAnimal = factory(Animal);
+      expect(isAnimal(new Animal())).toBe(true);
+      expect(isAnimal(new Dog())).toBe(true);
+      expect(isAnimal({})).toBe(false);
+    }
+  );
 
   it('creates a guard from a constructor with typed parameters', () => {
     class User {

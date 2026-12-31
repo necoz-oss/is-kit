@@ -94,12 +94,7 @@ void requiredStringArray;
 void requiredResult;
 `;
 
-const writeTypeScriptProject = (
-  fileName,
-  projectName,
-  source,
-  options
-) => {
+const writeTypeScriptProject = (fileName, projectName, source, options) => {
   writeConsumerFile(fileName, source);
   writeConsumerFile(
     projectName,
@@ -194,15 +189,37 @@ try {
     /^\/\*\*\n \* is-kit guard authoring guide:/
   );
   assert.match(
-    readFileSync(join(installedPackageDirectory, 'dist', 'index.d.mts'), 'utf8'),
+    readFileSync(
+      join(installedPackageDirectory, 'dist', 'index.d.mts'),
+      'utf8'
+    ),
     /^\/\*\*\n \* is-kit guard authoring guide:/
   );
+
+  for (const declaration of ['index.d.ts', 'index.d.mts']) {
+    const source = readFileSync(
+      join(installedPackageDirectory, 'dist', declaration),
+      'utf8'
+    );
+    assert.match(source, /\*\/\s*export declare const instanceOf:/);
+    assert.match(
+      source,
+      /\/\*\* @deprecated Use instanceOf instead \*\/\s*export declare const isInstanceOf:/
+    );
+    assert.doesNotMatch(
+      source,
+      /@deprecated[^\n]*\n?\s*\*?\/\s*export declare const instanceOf:/
+    );
+  }
 
   writeConsumerFile(
     'esm-smoke.mjs',
     `import assert from 'node:assert/strict';
-import { arrayOf, isString } from 'is-kit';
+import { arrayOf, isString, instanceOf, isInstanceOf } from 'is-kit';
 
+assert.equal(instanceOf, isInstanceOf);
+assert.equal(instanceOf(Date)(new Date()), true);
+assert.equal(isInstanceOf(Date)({}), false);
 assert.equal(isString('value'), true);
 assert.equal(arrayOf(isString)(['a', 'b']), true);
 assert.equal(arrayOf(isString)(['a', 1]), false);
@@ -212,8 +229,11 @@ assert.equal(arrayOf(isString)(['a', 1]), false);
   writeConsumerFile(
     'cjs-smoke.cjs',
     `const assert = require('node:assert/strict');
-const { arrayOf, isString } = require('is-kit');
+const { arrayOf, isString, instanceOf, isInstanceOf } = require('is-kit');
 
+assert.equal(instanceOf, isInstanceOf);
+assert.equal(instanceOf(Date)(new Date()), true);
+assert.equal(isInstanceOf(Date)({}), false);
 assert.equal(isString('value'), true);
 assert.equal(arrayOf(isString)(['a', 'b']), true);
 assert.equal(arrayOf(isString)(['a', 1]), false);

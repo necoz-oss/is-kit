@@ -725,7 +725,8 @@ import {
 } from 'is-kit';
 
 type Event =
-  { kind: 'click'; x: number; y: number } | { kind: 'scroll'; delta: number };
+  | { kind: 'click'; x: number; y: number }
+  | { kind: 'scroll'; delta: number };
 
 const eventUnion = discriminatedUnion<Event>();
 
@@ -946,6 +947,13 @@ classification only controls discoverability. `SchemaShape` remains internal
 and is not exported from the package root.
 
 ### v2 migration notice
+
+Use `instanceOf(Ctor)` to create a constructor-based guard. `isInstanceOf(Ctor)`
+remains a deprecated alias throughout v2; both names reference the same function
+and preserve constructor inference and runtime behavior. This naming migration is
+independent of Guard/Check contract changes ([migration guide tracking #673](https://github.com/necoz-oss/is-kit/issues/673)).
+
+Thanks to Evangeline Rome for the naming feedback in [#551](https://github.com/necoz-oss/is-kit/issues/551).
 
 Six low-level utility adapters remain available in v1 for compatibility but are
 deprecated and will no longer be exported from the package root in v2:

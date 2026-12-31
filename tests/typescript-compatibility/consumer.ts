@@ -7,6 +7,7 @@ import {
   hasKey,
   hasKeys,
   isDataView,
+  instanceOf,
   isInstanceOf,
   isNumberPrimitive,
   isString,
@@ -591,3 +592,12 @@ if (isUser(userInput)) {
   void user;
   void userName;
 }
+
+// Both factory names retain constructor inference and callable compatibility.
+const canonicalUser = instanceOf(User);
+const sameFactory: typeof instanceOf = isInstanceOf;
+if (canonicalUser(userInput)) {
+  const user: User = userInput;
+  void user;
+}
+void sameFactory;

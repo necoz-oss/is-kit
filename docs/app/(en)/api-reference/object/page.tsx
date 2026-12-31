@@ -28,7 +28,7 @@ const sample = `import {
   isURL,
   isBlob,
   isFile,
-  isInstanceOf,
+  instanceOf,
 } from 'is-kit';
 
 // Function / Object basics
@@ -78,7 +78,7 @@ isFile(new File(['hi'], 'greeting.txt')); // true
 // Constructor-based guard factory
 class Animal {}
 class Dog extends Animal {}
-const isAnimal = isInstanceOf(Animal);
+const isAnimal = instanceOf(Animal);
 isAnimal(new Dog()); // true
 isAnimal({}); // false`;
 
@@ -94,8 +94,10 @@ export default function ObjectPage() {
           <Heading variant='h1'>object</Heading>
           <Paragraph>
             Object/collection/structured data guards. Includes
-            <code className='mx-1'>isInstanceOf</code> for creating reusable
-            constructor-based guards. <code className='mx-1'>isURL</code>,{' '}
+            <code className='mx-1'>instanceOf</code> for creating reusable
+            constructor-based guards. The deprecated alias{' '}
+            <code>isInstanceOf</code> remains available throughout v2.{' '}
+            <code className='mx-1'>isURL</code>,{' '}
             <code className='mx-1'>isBlob</code>, and{' '}
             <code className='mx-1'>isFile</code> return <code>false</code> in
             runtimes that do not provide the corresponding constructor.
