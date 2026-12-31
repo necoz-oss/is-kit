@@ -95,7 +95,7 @@ const isExactPoint = struct({ x: isNumber, y: isNumber }, { exact: true });
 
 These builders validate plain objects. Do not use them for arrays, `Date`,
 `Error`, maps, sets, or class instances. Prefer the matching built-in or
-collection guard, or use `isInstanceOf` for a project class when appropriate.
+collection guard, or use `instanceOf` for a project class when appropriate.
 
 ## Consume validated values
 

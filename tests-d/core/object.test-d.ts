@@ -21,6 +21,7 @@ import {
   isURL,
   isBlob,
   isFile,
+  instanceOf,
   isInstanceOf
 } from '../../src/core/object';
 
@@ -163,7 +164,7 @@ if (!isTypedArray(onlyDataView)) {
 }
 
 // =============================================
-// describe: isInstanceOf (types)
+// describe: instanceOf and isInstanceOf (types)
 // =============================================
 abstract class Animal {
   abstract speak(): string;
@@ -221,3 +222,13 @@ expectType<Predicate<Cat>>(isCat);
 // it: non-constructor values remain rejected at compile time
 expectError(isInstanceOf(() => {}));
 expectError(isInstanceOf(42));
+
+// it: both names preserve the same generic signature and constructor inference
+expectType<typeof instanceOf>(isInstanceOf);
+expectType<typeof isInstanceOf>(instanceOf);
+expectType<Predicate<Animal>>(instanceOf(Animal));
+expectType<Predicate<User>>(instanceOf(User));
+expectType<Predicate<MultiParam>>(instanceOf(MultiParam));
+expectType<Predicate<Cat>>(instanceOf(Cat));
+expectError(instanceOf(() => {}));
+expectError(instanceOf(42));

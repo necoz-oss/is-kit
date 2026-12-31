@@ -51,6 +51,7 @@ export {
   isError,
   isFile,
   isFunction,
+  instanceOf,
   isInstanceOf,
   isIterable,
   isMap,

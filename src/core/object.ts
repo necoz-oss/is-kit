@@ -337,9 +337,12 @@ export const isFile = /* @__PURE__ */ defineOptionalInstanceGuard<File>(
  * @param constructor Constructor used as the right-hand side of `instanceof`.
  * @returns Predicate narrowing to `InstanceType<C>`.
  */
-export const isInstanceOf = <
+export const instanceOf = <
   C extends abstract new (...args: never[]) => unknown
 >(
   constructor: C
 ): Guard<InstanceType<C>> =>
   define<InstanceType<C>>((value) => value instanceof constructor);
+
+/** @deprecated Use instanceOf instead */
+export const isInstanceOf = instanceOf;
