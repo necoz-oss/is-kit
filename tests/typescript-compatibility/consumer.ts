@@ -287,19 +287,18 @@ and<unknown, number, 1>(isNumberPrimitive, positiveCondition);
 // @ts-expect-error: A successful check for 1 cannot pass 1 to a never input.
 and(checkedOne, needsNever);
 
-// it: rejects checks at APIs requiring guard or refinement evidence
-// @ts-expect-error: The first stage of andAll must be a guard or refinement.
-andAll(check);
-// @ts-expect-error: Variadic andAll steps require refinements.
-andAll(isNumberPrimitive, positiveCondition);
-// @ts-expect-error: The tuple form requires refinements too.
-andAll(isNumberPrimitive, [positiveCondition] as const);
-// @ts-expect-error: or requires guard or refinement evidence.
-or(check, isNumberPrimitive);
-// @ts-expect-error: or also rejects a check as the second operand.
-or(isNumberPrimitive, check);
-// @ts-expect-error: not requires a guard or refinement.
-not(check);
+// it: carries Check evidence through both chain forms and either branch
+const checkedChains: Check<unknown, number>[] = [
+  andAll(check),
+  andAll(isNumberPrimitive, positiveCondition),
+  andAll(isNumberPrimitive, [positiveCondition] as const),
+  or(check, isNumberPrimitive),
+  or(isNumberPrimitive, check),
+  oneOf(isNumberPrimitive, check)
+];
+const negated: Check<unknown, unknown> = not(check);
+void checkedChains;
+void negated;
 // @ts-expect-error: Standard Schema adaptation requires a guard.
 toStandardSchema(check);
 

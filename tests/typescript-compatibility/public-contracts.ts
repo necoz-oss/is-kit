@@ -10,6 +10,7 @@ import {
   isNumberPrimitive,
   isString,
   not,
+  oneOf,
   oneOfValues,
   optional,
   optionalKey,
@@ -70,14 +71,14 @@ if (unioned(unknownUnion)) {
 
 const notString = not<string | number, string>(isString);
 const notStringType: Assert<
-  Equal<typeof notString, (value: string | number) => value is number>
+  Equal<typeof notString, Check<string | number, string | number>>
 > = true;
 declare let stringOrNumber: string | number;
 if (notString(stringOrNumber)) {
-  const remaining: Assert<Equal<typeof stringOrNumber, number>> = true;
+  const remaining: Assert<Equal<typeof stringOrNumber, string | number>> = true;
   void remaining;
 } else {
-  const remaining: Assert<Equal<typeof stringOrNumber, string>> = true;
+  const remaining: Assert<Equal<typeof stringOrNumber, string | number>> = true;
   void remaining;
 }
 void notStringType;
@@ -460,3 +461,32 @@ and(isString, numeric);
 // @ts-expect-error: A Check cannot be used as a type predicate.
 const invalidPredicate: Predicate<number> = positive;
 void invalidPredicate;
+
+// it: infers nested and ordered Checks from the packed declarations
+type Domain = string | number;
+declare const checkedText: Check<Domain, string>;
+declare const checkedLiteral: Check<unknown, 'ok' | number>;
+const nonempty = constraint<string>((v) => v.length > 0);
+const nestedCheck = andAll(
+  or(isString, positive),
+  oneOf(checkedText, positive),
+  isString,
+  nonempty
+);
+const nestedType: Assert<Equal<typeof nestedCheck, Check<unknown, string>>> =
+  true;
+const literal = andAll(
+  checkedText,
+  checkedLiteral,
+  constraint<'ok'>(() => true)
+);
+const literalType: Assert<Equal<typeof literal, Check<Domain, 'ok'>>> = true;
+void nestedType;
+void literalType;
+const numericCheck = constraint<number>(() => true);
+// @ts-expect-error A string check cannot supply numeric input.
+andAll(checkedText, numericCheck);
+// @ts-expect-error Branch domains are disjoint.
+or(nonempty, numericCheck);
+// @ts-expect-error Branch domains are disjoint.
+oneOf(numericCheck, nonempty);

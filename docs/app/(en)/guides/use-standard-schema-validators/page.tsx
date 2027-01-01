@@ -534,8 +534,7 @@ if (result.issues === undefined) {
           Compose with <code>and</code> and <code>constraint</code>, then read
           successful evidence from <code>safeParse</code> or{' '}
           <code>safeParseWith</code>. A Check leaves both branches unchanged.
-          Guard-only APIs such as <code>andAll</code>, <code>or</code>,{' '}
-          <code>not</code>, <code>struct</code>, and{' '}
+          The logical combinators accept Checks. <code>struct</code> and{' '}
           <code>toStandardSchema</code> do not accept Checks.
         </Paragraph>
         <Paragraph>

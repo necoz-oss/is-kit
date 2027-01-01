@@ -1,5 +1,8 @@
 import {
   and,
+  andAll,
+  oneOf,
+  or,
   constraint,
   isNumberPrimitive,
   isString,
@@ -60,3 +63,19 @@ void parsedCheck;
 void parsePositive;
 void legacyAnd;
 void legacyParseWith;
+
+// it: expanded callables still serve Guard-only consumers
+type GuardChain = <A, B extends A>(
+  first: Guard<A>,
+  next: Refine<A, B>
+) => Guard<B>;
+type GuardUnion = <A, B>(first: Guard<A>, second: Guard<B>) => Guard<A | B>;
+export const guardChain: GuardChain = andAll;
+export const guardOr: GuardUnion = or;
+export const guardOneOf: GuardUnion = oneOf;
+
+declare const onlyGuards: GuardUnion;
+// @ts-expect-error A Guard-only adapter cannot forward Check branches.
+export const incompleteOr: typeof or = onlyGuards;
+// @ts-expect-error A Guard-only adapter cannot forward Check branches.
+export const incompleteOneOf: typeof oneOf = onlyGuards;

@@ -62,50 +62,18 @@ if (isNamedOrCall(node)) {
   // oneOf cannot recover Identifier | Literal from a guard that returns AstNode.
 }`;
 
-const notSample = `import { isString, not } from 'is-kit';
+const notSample = `import { isString, not, safeParseWith } from 'is-kit';
 
-// A bare call cannot infer the wider input domain from the guard alone,
-// so the result stays broad.
-const isNotStringBroad = not(isString);
-
-// Pass the input domain explicitly to keep precise narrowing.
-const isNotString = not<string | number, string>(isString);
-// Refine<string | number, number>
+const isNotString = not(isString); // Check<unknown, unknown>
+const stringOrZero = (v: string | number): v is string | 0 =>
+  typeof v === 'string' || v === 0;
+const other = not(stringOrZero); // Check<string | number, string | number>
+const parseOther = safeParseWith(other);
 
 declare const value: string | number;
-if (isNotString(value)) {
-  // value: number
-}`;
-
-const overlapSample = `import { not } from 'is-kit';
-
-// Well-discriminated: members cannot overlap, so narrowing stays precise.
-type Circle = { kind: 'circle'; radius: number };
-type Square = { kind: 'square'; size: number };
-type Shape = Circle | Square;
-
-const isCircle = (shape: Shape): shape is Circle => shape.kind === 'circle';
-const isNotCircle = not<Shape, Circle>(isCircle);
-
-declare const shape: Shape;
-if (isNotCircle(shape)) {
-  // shape: Square
-}
-
-// Overlapping: every Person is also a Named.
-type Named = { name: string };
-type Person = { name: string; age: number };
-type Entity = Named | Person;
-
-const isPerson = (entity: Entity): entity is Person => 'age' in entity;
-const isNotPerson = not<Entity, Person>(isPerson);
-// Refine<Entity, Named>
-
-declare const entity: Entity;
-if (isNotPerson(entity)) {
-  // entity: Named | Person
-  // Narrowing to Named keeps Person, because Person is assignable to Named.
-  // The result is safe, but weaker than "Named and not Person".
+if (!other(value)) {
+  // Zero can reach this branch. The value remains string | number.
+  const unchanged: string | number = value;
 }`;
 
 export default function OneOfPage() {
@@ -162,36 +130,17 @@ export default function OneOfPage() {
       </Stack>
       <Stack variant='section' gap='md'>
         <Stack gap='xs'>
-          <Heading variant='h2'>
-            Related: not with an explicit input domain
-          </Heading>
+          <Heading variant='h2'>Negating a validator in v2</Heading>
           <Paragraph>
-            The same rule applies when you compose with <code>not</code>. A bare{' '}
-            <code>not(isString)</code> cannot infer the wider input domain from
-            the guard argument alone, so the result stays broad. Pass the domain
-            explicitly, as in{' '}
-            <code>not&lt;string | number, string&gt;(isString)</code>, to get{' '}
-            <code>Refine&lt;string | number, number&gt;</code>.
+            <code>not</code> returns a Check over the original input domain,
+            even for a Guard. TypeScript removes whole union members with
+            <code> Exclude</code>. For example, removing strings and zero from
+            <code> string | number</code> leaves <code>number</code>, which
+            still includes zero. A predicate claiming that complement would
+            incorrectly narrow the failure branch to strings.
           </Paragraph>
         </Stack>
         <CodeBlock code={notSample} language='ts' />
-      </Stack>
-      <Stack variant='section' gap='md'>
-        <Stack gap='xs'>
-          <Heading variant='h2'>Overlapping structural union members</Heading>
-          <Paragraph>
-            Guard composition operates on the types exposed by the supplied
-            predicates. <code>Exclude&lt;A, B&gt;</code> removes whole union
-            constituents that are assignable to <code>B</code>; it cannot
-            subtract arbitrary value-space overlap. For well-discriminated
-            unions, narrowing stays precise. With overlapping structural
-            members, the result is still safe but may remain broader than you
-            expect. Composition can preserve existing precision, but it cannot
-            create precision that the input domain and predicate types do not
-            encode.
-          </Paragraph>
-        </Stack>
-        <CodeBlock code={overlapSample} language='ts' />
       </Stack>
     </ApiReferenceLayout>
   );

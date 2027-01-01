@@ -279,8 +279,8 @@ export default function PredicatePage() {
         </Paragraph>
         <CodeBlock code={checkNarrowingSample} language='ts' />
         <Paragraph>
-          and, safeParse and safeParseWith accept Checks. andAll, or, not,
-          oneOf, guard collections such as struct and arrayOf, guardIn, nullish
+          and, andAll, or, oneOf, not, safeParse and safeParseWith accept
+          Checks. Guard collections such as struct and arrayOf, guardIn, nullish
           wrappers, assert, toStandardSchema and safeJsonParse require
           appropriate type predicates. An assertion narrows after normal return
           and throws on failure, inheriting its guard contract. See the{' '}
@@ -310,9 +310,8 @@ export default function PredicatePage() {
           <TextLink href={API_REFERENCE_PATHS.parse}>
             safeParse or safeParseWith
           </TextLink>
-          . All three support Checks. <code>andAll</code>, <code>or</code>,{' '}
-          <code>not</code>, <code>struct</code>, <code>arrayOf</code>, and{' '}
-          <code>toStandardSchema</code> require type predicates. Apply value
+          . All three support Checks. <code>struct</code>, <code>arrayOf</code>,
+          and <code>toStandardSchema</code> require type predicates. Apply value
           constraints separately after validating a shape or collection.
         </Paragraph>
         <CodeBlock code={checkSample} language='ts' />

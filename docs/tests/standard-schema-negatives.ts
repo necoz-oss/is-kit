@@ -17,12 +17,12 @@ const isNonempty: Check<unknown, string> = and(
   constraint((value: string) => value.length > 0)
 );
 
-// @ts-expect-error Check is not a Guard for andAll.
-andAll(isNonempty);
-// @ts-expect-error Check is not a Guard for or.
-or(isString, isNonempty);
-// @ts-expect-error Check is not a Guard for not.
-not(isNonempty);
+// @ts-expect-error andAll returns a Check for Check operands.
+const andAllGuard: Guard<unknown> = andAll(isNonempty);
+// @ts-expect-error or returns a Check for Check operands.
+const orGuard: Guard<unknown> = or(isString, isNonempty);
+// @ts-expect-error not returns a Check for Check operands.
+const notGuard: Guard<unknown> = not(isNonempty);
 // @ts-expect-error Check is not a Guard for struct fields.
 struct({ name: isNonempty });
 // @ts-expect-error Check is not a Guard for toStandardSchema.

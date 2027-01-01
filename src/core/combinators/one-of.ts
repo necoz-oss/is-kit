@@ -1,11 +1,30 @@
-import type { GuardedOf, GuardedWithin, Predicate, Refinement } from '@/types';
+import type {
+  CheckBranches,
+  CheckPair,
+  Validator,
+  ValidatorInput,
+  ValidatorSuccess
+} from '../check-internals';
+import type {
+  Check,
+  GuardedOf,
+  GuardedWithin,
+  Predicate,
+  Refinement
+} from '@/types';
 
 /**
- * Combines refinements sharing an input domain.
+ * Combines validators sharing an input domain.
  *
- * @param refinements One or more refinements to try.
- * @returns Refinement that narrows to the union of matching types.
+ * @param branches Validators evaluated until one passes.
+ * @returns Union of successful types, carried by a Check if any branch is a Check.
  */
+export function oneOf<Fs extends readonly Validator[]>(
+  ...branches: Fs & CheckBranches<Fs>
+): Check<ValidatorInput<Fs[number]>, ValidatorSuccess<Fs[number]>>;
+export function oneOf<A, B extends A, C extends A>(
+  ...branches: CheckPair<A, B, C>
+): Check<A, B | C>;
 export function oneOf<Fs extends readonly Predicate<unknown>[]>(
   ...guards: Fs
 ): Predicate<GuardedOf<Fs[number]>>;
