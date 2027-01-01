@@ -8,7 +8,7 @@ import { API_REFERENCE_PATHS, createApiMetadata } from '@/lib/api-metadata';
 
 export const metadata = createApiMetadata(API_REFERENCE_PATHS.logic);
 
-const sample = `import { and, constraint, isNumberPrimitive, isString, not, oneOfValues, or } from 'is-kit';
+const sample = `import { and, andAll, constraint, isNumberPrimitive, isString, not, oneOf, oneOfValues, or, safeParse, safeParseWith } from 'is-kit';
 
 const isId = or(isString, isNumberPrimitive);
 isId('user-1'); // true
@@ -23,6 +23,14 @@ const smallChoice = and(positive, oneOfValues(1, 2, 3));
 
 // Check + Check → Check<unknown, number>
 const inRange = and(positive, constraint((n: number) => n <= 10));
+
+const finitePositive = andAll(positive, constraint<number>(Number.isFinite));
+const accepted = oneOf(isString, finitePositive); // Check<unknown, string | number>
+const parsed = safeParse(accepted, 4);
+if (parsed.valid) {
+  const output: string | number = parsed.value;
+}
+const parsePositive = safeParseWith(finitePositive); // (value: unknown) => ParseResult<number>
 
 function bounded(useStrictLimit: boolean) {
   const limit = useStrictLimit
@@ -134,6 +142,21 @@ export default function LogicPage() {
             for help with TypeScript diagnostics.
           </Paragraph>
         </Stack>
+        <Paragraph>
+          Two-sided guards and refinements keep narrowing in both branches of
+          <code> and</code>, <code>andAll</code>, <code>or</code> and{' '}
+          <code>oneOf</code>. Any Check makes the result a Check. Failure can
+          reject a value of the successful type, so the boolean call narrows
+          neither branch and native filter keeps the original element type. Read
+          successful evidence from <code>safeParse</code> or{' '}
+          <code>safeParseWith</code>. In v2, <code>not</code> always returns a
+          Check with only the original input type as evidence.
+        </Paragraph>
+        <Paragraph>
+          Each AND stage must accept every previous success. Each OR branch must
+          accept the shared input. A narrow branch can therefore restrict which
+          values the combined validator accepts.
+        </Paragraph>
         <CodeBlock code={sample} language='ts' />
         <Paragraph>
           The composed Check accepts the first stage&apos;s input domain. Every

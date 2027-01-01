@@ -375,7 +375,15 @@ Use `or` when expressing logical alternatives, such as a string or a number. Use
 types of a scalar value. Both use any-match semantics, so the choice is
 primarily about readability rather than runtime behavior.
 
-Use `not(...)` when you want the complement of an existing guard or refinement.
+In v2, `and`, `andAll`, `or`, and `oneOf` preserve two-sided narrowing for
+Guards and refinements. Any Check makes the result a Check. Each AND step
+must accept the preceding successful output. OR branches must share an input
+domain and contribute their successful types to a union.
+
+`not(...)` now always returns a Check over the original input domain.
+TypeScript cannot represent arbitrary complements. A Check narrows neither
+branch or the element type of `filter`. Use `safeParse` or `safeParseWith`
+to read successful evidence.
 
 ### 4. Validate object shapes
 

@@ -4,7 +4,6 @@ import {
   andAll,
   or,
   guardIn,
-  not,
   isString,
   isNumber,
   define
@@ -262,15 +261,3 @@ if (stringWithinUnion(stringOrNumberValue)) {
 // it: takes the guard only in the second call
 // @ts-expect-error: The first call only receives the input type.
 guardIn<string | number>(isString);
-
-// =============================================
-// describe: not
-// =============================================
-// it: guard overload excludes the guarded part
-const excludeStringFromUnion = not<string | number, string>(isString);
-expectType<Refine<string | number, number>>(excludeStringFromUnion);
-
-// it: refine overload excludes the refined part
-const isOnlyLiteralA = (value: 'a' | 'b'): value is 'a' => value === 'a';
-const excludeLiteralA = not<'a' | 'b', 'a'>(isOnlyLiteralA);
-expectType<Refine<'a' | 'b', 'b'>>(excludeLiteralA);

@@ -28,3 +28,17 @@ type Output<F> = F extends Check<infer _Input, infer B> ? B : GuardedOf<F>;
 
 /** Collects each member's success evidence within the shared input domain. */
 export type ValidatorSuccess<F> = ValidatorInput<F> & Output<F>;
+
+/** All alternatives must carry evidence and accept the shared input. */
+export type CheckBranches<Fs extends readonly Validator[]> = IncludesCheck<
+  Fs[number]
+> &
+  readonly CompatibleEvidence<Fs[number]>[];
+
+export type Evidence<A, B extends A> = Refinement<A, B> | Check<A, B>;
+
+// WHY: An unresolved generic domain cannot reduce the conditional checks in
+// CheckBranches. Infer both outputs directly for generic binary wrappers.
+export type CheckPair<A, B extends A, C extends A> =
+  | [Check<A, B>, Evidence<NoInfer<A>, C>]
+  | [Evidence<A, B>, Check<NoInfer<A>, C>];

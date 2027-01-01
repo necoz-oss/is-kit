@@ -15,6 +15,9 @@ import type {
   RefinementsFromOutputs
 } from './refinement-internals';
 import type {
+  CheckBranches,
+  CheckPair,
+  Evidence,
   CompatibleEvidence,
   IncludesCheck,
   Validator,
@@ -23,8 +26,6 @@ import type {
 } from './check-internals';
 import { isFunction } from './object';
 import { assertNoFactoryArguments } from '@/utils/factory-arguments';
-
-type Evidence<A, B extends A> = Refinement<A, B> | Check<A, B>;
 
 /**
  * Combines a precondition with a second refinement or check.
@@ -89,19 +90,84 @@ export function and(
   return (input) => !!(precondition(input) && condition(input));
 }
 
+// WHY: Each step sees the original value, so a wider validator cannot
+// discard earlier evidence. Wrap the result to distinguish an impossible
+// success (output never) from an incompatible chain.
+type ChainEvidence<
+  In,
+  Steps extends readonly unknown[]
+> = Steps extends readonly []
+  ? { output: In; status: 'valid' }
+  : Steps extends readonly [infer F, ...infer Rest]
+    ? unknown extends F
+      ? { output: never; status: 'pending' }
+      : [F] extends [CompatibleEvidence<F> & ((value: In) => boolean)]
+        ? ChainEvidence<In & ValidatorSuccess<F>, Rest>
+        : { output: never; status: 'invalid' }
+    : { output: never; status: 'invalid' };
+
+// WHY: Infer the whole tuple to preserve unions, and each slot separately
+// when TypeScript defers a nested generic call. A pending slot infers unknown
+// and maps to never, so a real unknown argument cannot match. Defer only
+// when every tuple alternative is pending. One invalid chain rejects all.
+// If every call is deferred, default to a nonempty tuple of pending slots.
+type PendingSteps = readonly [unknown, ...unknown[]];
+
+type CheckSteps<
+  F extends Validator,
+  Steps extends readonly unknown[]
+> = Steps & {
+  [K in keyof Steps]: Steps[K] & CompatibleEvidence<Steps[K]>;
+} & (ChainEvidence<ValidatorSuccess<F>, Steps>['status'] extends 'pending'
+    ? unknown
+    : IncludesCheck<F | Steps[number]> &
+        ('invalid' extends ChainEvidence<ValidatorSuccess<F>, Steps>['status']
+          ? never
+          : unknown));
+
 /**
- * Chains refinements while preserving the precondition's input domain.
+ * Chains refinements and checks while preserving the precondition's input domain.
  * Use this instead of nested `&&` checks when each step should keep narrowing
  * the next refinement.
  * Pass a generic readonly chain as one tuple to preserve its final narrowing.
  *
- * @param precondition Initial guard applied first.
- * @param steps Subsequent refinements applied in order.
- * @returns Refinement reflecting the final result of the chain.
+ * @param precondition Initial guard, refinement, or check.
+ * @param steps Subsequent validators applied in order.
+ * @returns Final refinement, or a Check if any stage is a Check.
  * @example
  * const isPublishedStatus = andAll(isString, isArticleStatus, isPublished);
  * @see and
  */
+export function andAll<
+  F extends Validator,
+  const Steps extends readonly unknown[] = PendingSteps
+>(
+  precondition: F & CompatibleEvidence<F>,
+  steps: CheckSteps<F, Steps>
+): Check<
+  ValidatorInput<F>,
+  ChainEvidence<ValidatorSuccess<F>, Steps>['output']
+>;
+export function andAll<
+  F extends Validator,
+  const Steps extends readonly unknown[] = PendingSteps
+>(
+  precondition: F & CompatibleEvidence<F>,
+  ...steps: CheckSteps<F, Steps>
+): Check<
+  ValidatorInput<F>,
+  ChainEvidence<ValidatorSuccess<F>, Steps>['output']
+>;
+// WHY: Like and, infer binary outputs directly in generic wrappers where
+// conditional evidence extraction cannot resolve the type parameters.
+export function andAll<A, B extends A, C extends B>(
+  precondition: Check<A, B>,
+  step: Evidence<NoInfer<B>, C>
+): Check<A, C>;
+export function andAll<A, B extends A, C extends B>(
+  precondition: Refinement<A, B>,
+  step: Check<NoInfer<B>, C>
+): Check<A, C>;
 export function andAll<A>(precondition: Guard<A>): Guard<A>;
 export function andAll<A, B extends A>(
   precondition: Guard<A>,
@@ -167,16 +233,22 @@ export function andAll(
 }
 
 /**
- * Logical OR over refinements sharing an input domain.
+ * Logical OR over validators sharing an input domain.
  * Prefer this over hand-written `refineA(x) || refineB(x)` when the composed
  * refinement should be reused.
  *
- * @param refinements Refinements to evaluate; passes if any refinement passes.
- * @returns Refinement for the union of all narrowed types.
+ * @param branches Validators evaluated until one passes.
+ * @returns Union of successful types, carried by a Check if any branch is a Check.
  * @example
  * const isId = or(isString, isNumber);
  * @see oneOf
  */
+export function or<Fs extends readonly Validator[]>(
+  ...branches: Fs & CheckBranches<Fs>
+): Check<ValidatorInput<Fs[number]>, ValidatorSuccess<Fs[number]>>;
+export function or<A, B extends A, C extends A>(
+  ...branches: CheckPair<A, B, C>
+): Check<A, B | C>;
 export function or<P extends readonly Guard<unknown>[]>(
   ...guards: P
 ): Guard<OutOfGuards<P>>;
@@ -206,20 +278,13 @@ export function guardIn<A>(): <T extends A>(guard: Guard<T>) => Refine<A, T> {
 }
 
 /**
- * Logical negation of a guard/refinement.
- * Use this when a negated predicate should be named and reused.
- *
- * @param guard Guard or refinement to negate.
- * @returns Refinement excluding the guarded subtype from the input type.
- * @example
- * const isPresent = not(isNil);
+ * Negates a validator without claiming a type complement.
+ * @param fn Guard, refinement, or check to negate.
+ * @returns Check retaining only the original input domain.
  */
-export function not<A, T>(
-  guard: Guard<T>
-): Refine<A, Exclude<A, Extract<A, T>>>;
-export function not<A, B extends A>(
-  refine: Refine<A, B>
-): Refine<A, Exclude<A, B>>;
+export function not<A, B extends A = A>(
+  fn: Evidence<A, NoInfer<B>>
+): Check<A, A>;
 export function not(fn: (input: unknown) => boolean) {
   return (input: unknown) => !fn(input);
 }

@@ -10,6 +10,7 @@ import {
   isNumberPrimitive,
   isString,
   not,
+  oneOf,
   oneOfValues,
   optional,
   optionalKey,
@@ -27,6 +28,7 @@ import {
   type OptionalObjectKeys,
   type ParseResult,
   type Predicate,
+  type Refine,
   type RequiredObjectKeys
 } from 'is-kit';
 
@@ -70,14 +72,14 @@ if (unioned(unknownUnion)) {
 
 const notString = not<string | number, string>(isString);
 const notStringType: Assert<
-  Equal<typeof notString, (value: string | number) => value is number>
+  Equal<typeof notString, Check<string | number, string | number>>
 > = true;
 declare let stringOrNumber: string | number;
 if (notString(stringOrNumber)) {
-  const remaining: Assert<Equal<typeof stringOrNumber, number>> = true;
+  const remaining: Assert<Equal<typeof stringOrNumber, string | number>> = true;
   void remaining;
 } else {
-  const remaining: Assert<Equal<typeof stringOrNumber, string>> = true;
+  const remaining: Assert<Equal<typeof stringOrNumber, string | number>> = true;
   void remaining;
 }
 void notStringType;
@@ -460,3 +462,110 @@ and(isString, numeric);
 // @ts-expect-error: A Check cannot be used as a type predicate.
 const invalidPredicate: Predicate<number> = positive;
 void invalidPredicate;
+
+// it: infers nested and ordered Checks from the packed declarations
+type Domain = string | number;
+declare const checkedText: Check<Domain, string>;
+declare const checkedLiteral: Check<unknown, 'ok' | number>;
+const nonempty = constraint<string>((v) => v.length > 0);
+const nestedCheck = andAll(
+  or(isString, positive),
+  oneOf(checkedText, positive),
+  isString,
+  nonempty
+);
+const nestedType: Assert<Equal<typeof nestedCheck, Check<unknown, string>>> =
+  true;
+const literal = andAll(
+  checkedText,
+  checkedLiteral,
+  constraint<'ok'>(() => true)
+);
+const literalType: Assert<Equal<typeof literal, Check<Domain, 'ok'>>> = true;
+void nestedType;
+void literalType;
+const numericCheck = constraint<number>(() => true);
+// @ts-expect-error A string check cannot supply numeric input.
+andAll(checkedText, numericCheck);
+// @ts-expect-error Branch domains are disjoint.
+or(nonempty, numericCheck);
+// @ts-expect-error Branch domains are disjoint.
+oneOf(numericCheck, nonempty);
+
+// it: resolves nested generic calls with a named first stage
+const mixedCheck = or(isString, positive);
+const alternatives = oneOf(checkedText, positive);
+const namedSteps = andAll(mixedCheck, alternatives, isString, nonempty);
+const inlineStep = andAll(
+  mixedCheck,
+  oneOf(checkedText, positive),
+  isString,
+  nonempty
+);
+const inlineTuple = andAll(mixedCheck, [
+  oneOf(checkedText, positive),
+  isString,
+  nonempty
+] as const);
+const nestedOr = andAll(
+  mixedCheck,
+  or(checkedText, positive),
+  isString,
+  nonempty
+);
+const allInline = andAll(
+  mixedCheck,
+  oneOf(checkedText, positive),
+  or(isString, positive)
+);
+const allInlineType: Assert<Equal<typeof allInline, Check<unknown, Domain>>> =
+  true;
+void allInlineType;
+// @ts-expect-error The final inline branch only accepts strings.
+andAll(mixedCheck, oneOf(checkedText, positive), or(nonempty, isString));
+
+type TextResult = Check<unknown, string>;
+const inferred: Assert<
+  Equal<
+    [typeof namedSteps, typeof inlineStep, typeof inlineTuple, typeof nestedOr],
+    [TextResult, TextResult, TextResult, TextResult]
+  >
+> = true;
+void inferred;
+
+declare const badSteps:
+  | readonly [typeof nonempty]
+  | readonly [typeof numericCheck];
+// @ts-expect-error The numeric alternative cannot consume text.
+andAll(checkedText, badSteps);
+// @ts-expect-error Spreading the union must check both alternatives.
+andAll(checkedText, ...badSteps);
+// @ts-expect-error The nested alternative can succeed for numbers too.
+andAll(mixedCheck, oneOf(checkedText, positive), nonempty);
+
+// it: keeps valid alternatives and impossible evidence distinct from bad steps
+declare const validSteps:
+  | readonly [typeof checkedText]
+  | readonly [typeof positive];
+const validSpread = andAll(mixedCheck, ...validSteps);
+const validTuple = andAll(mixedCheck, validSteps);
+const impossible = andAll(checkedText, isNumberPrimitive);
+const alternativesType: Assert<
+  Equal<
+    [typeof validSpread, typeof validTuple, typeof impossible],
+    [Check<unknown, Domain>, Check<unknown, Domain>, Check<Domain, never>]
+  >
+> = true;
+void alternativesType;
+
+// it: resolves binary calls even while the wrapper's domain is generic
+function composeChecks<A, B extends A, C extends B>(
+  first: Check<A, B>,
+  step: Check<B, C>,
+  alternative: Refine<A, C>
+) {
+  const chain: Check<A, C> = andAll(first, step);
+  const union: Check<A, B | C> = or(first, alternative);
+  const reversed: Check<A, B | C> = oneOf(alternative, first);
+  return { chain, union, reversed };
+}

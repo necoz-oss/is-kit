@@ -21,6 +21,7 @@ const configPath = resolve(docsRoot, 'tsconfig.json');
 const compilerPath =
   process.argv[2] ?? resolve(repositoryRoot, 'node_modules/typescript/bin/tsc');
 const selectedSources = [
+  ['app/(en)/api-reference/combinators/one-of/page.tsx', ['notSample']],
   [
     'app/(en)/api-reference/predicate/page.tsx',
     [
@@ -32,7 +33,12 @@ const selectedSources = [
   ['app/(en)/guides/filter-null-and-undefined/page.tsx', ['quickAnswer']],
   [
     'app/(en)/api-reference/logic/page.tsx',
-    ['troubleshootingInput', 'troubleshootingOrder', 'troubleshootingCheck']
+    [
+      'sample',
+      'troubleshootingInput',
+      'troubleshootingOrder',
+      'troubleshootingCheck'
+    ]
   ]
 ];
 const standardSchemaGuide =
