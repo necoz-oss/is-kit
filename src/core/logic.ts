@@ -97,22 +97,33 @@ type ChainEvidence<
   In,
   Steps extends readonly unknown[]
 > = Steps extends readonly []
-  ? { output: In; invalid: false }
-  : Steps extends readonly [infer F extends Validator, ...infer Rest]
-    ? [F] extends [CompatibleEvidence<F> & ((value: In) => boolean)]
-      ? ChainEvidence<In & ValidatorSuccess<F>, Rest>
-      : { output: never; invalid: true }
-    : { output: never; invalid: true };
+  ? { output: In; status: 'valid' }
+  : Steps extends readonly [infer F, ...infer Rest]
+    ? unknown extends F
+      ? { output: never; status: 'pending' }
+      : [F] extends [CompatibleEvidence<F> & ((value: In) => boolean)]
+        ? ChainEvidence<In & ValidatorSuccess<F>, Rest>
+        : { output: never; status: 'invalid' }
+    : { output: never; status: 'invalid' };
 
-type ValidatorTuple = readonly [] | readonly [Validator, ...Validator[]];
+// WHY: Infer the whole tuple to preserve unions, and each slot separately
+// when TypeScript defers a nested generic call. A pending slot infers unknown
+// and maps to never, so a real unknown argument cannot match. Defer only
+// when every tuple alternative is pending. One invalid chain rejects all.
+// If every call is deferred, default to a nonempty tuple of pending slots.
+type PendingSteps = readonly [unknown, ...unknown[]];
 
 type CheckSteps<
   F extends Validator,
   Steps extends readonly unknown[]
-> = IncludesCheck<F | Steps[number]> &
-  (true extends ChainEvidence<ValidatorSuccess<F>, Steps>['invalid']
-    ? never
-    : unknown);
+> = Steps & {
+  [K in keyof Steps]: Steps[K] & CompatibleEvidence<Steps[K]>;
+} & (ChainEvidence<ValidatorSuccess<F>, Steps>['status'] extends 'pending'
+    ? unknown
+    : IncludesCheck<F | Steps[number]> &
+        ('invalid' extends ChainEvidence<ValidatorSuccess<F>, Steps>['status']
+          ? never
+          : unknown));
 
 /**
  * Chains refinements and checks while preserving the precondition's input domain.
@@ -127,20 +138,28 @@ type CheckSteps<
  * const isPublishedStatus = andAll(isString, isArticleStatus, isPublished);
  * @see and
  */
-export function andAll<F extends Validator, const Steps extends ValidatorTuple>(
-  precondition: F & CompatibleEvidence<F> & CheckSteps<F, Steps>,
-  steps: Steps
+export function andAll<
+  F extends Validator,
+  const Steps extends readonly unknown[] = PendingSteps
+>(
+  precondition: F & CompatibleEvidence<F>,
+  steps: CheckSteps<F, Steps>
 ): Check<
   ValidatorInput<F>,
   ChainEvidence<ValidatorSuccess<F>, Steps>['output']
 >;
-export function andAll<F extends Validator, const Steps extends ValidatorTuple>(
-  precondition: F & CompatibleEvidence<F> & CheckSteps<F, Steps>,
-  ...steps: Steps
+export function andAll<
+  F extends Validator,
+  const Steps extends readonly unknown[] = PendingSteps
+>(
+  precondition: F & CompatibleEvidence<F>,
+  ...steps: CheckSteps<F, Steps>
 ): Check<
   ValidatorInput<F>,
   ChainEvidence<ValidatorSuccess<F>, Steps>['output']
 >;
+// WHY: Like and, infer binary outputs directly in generic wrappers where
+// conditional evidence extraction cannot resolve the type parameters.
 export function andAll<A, B extends A, C extends B>(
   precondition: Check<A, B>,
   step: Evidence<NoInfer<B>, C>

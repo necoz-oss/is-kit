@@ -154,3 +154,87 @@ const finitePositive = andAll(
   constraint<number>((n) => n > 0)
 );
 expectType<Check<unknown, number>>(finitePositive);
+
+// =============================================
+// describe: nested calls and tuple inference
+// =============================================
+// it: matches named steps and inline preconditions
+const middle = andAll(mixed, oneOf(text, positive), isString, nonempty);
+expectType<Check<unknown, string>>(middle);
+const tupleMiddle = andAll(mixed, [
+  oneOf(text, positive),
+  isString,
+  nonempty
+] as const);
+expectType<Check<unknown, string>>(tupleMiddle);
+const nestedOr = andAll(mixed, or(text, positive), isString, nonempty);
+expectType<Check<unknown, string>>(nestedOr);
+const deeper = andAll(
+  mixed,
+  isString,
+  or(nonempty, oneOf(text, positive)),
+  nonempty
+);
+expectType<Check<unknown, string>>(deeper);
+expectType<Check<unknown, 'x'>>(andAll(or(isString, positive), isString, x));
+expectType<Check<unknown, string>>(
+  andAll(isString, or(text, positive), isString)
+);
+const onlyInline = andAll(mixed, oneOf(text, positive));
+expectType<Check<unknown, Domain>>(onlyInline);
+const multipleInline = andAll(
+  mixed,
+  oneOf(text, positive),
+  or(isString, positive)
+);
+expectType<Check<unknown, Domain>>(multipleInline);
+const multipleTuple = andAll(mixed, [
+  oneOf(text, positive),
+  or(isString, positive)
+] as const);
+expectType<Check<unknown, Domain>>(multipleTuple);
+if (middle(input)) expectType<Domain>(input);
+else expectType<Domain>(input);
+expectType<Domain[]>([input].filter(middle));
+expectType<ParseResult<string>>(safeParse(middle, input));
+expectType<(value: unknown) => ParseResult<string>>(safeParseWith(middle));
+
+// it: distinguishes impossible success from an invalid chain
+const impossible = andAll(text, isNumberPrimitive);
+expectType<Check<Domain, never>>(impossible);
+
+// it: preserves both outputs of compatible tuple alternatives
+declare const validSteps:
+  | readonly [typeof x]
+  | readonly [typeof isNumberPrimitive];
+expectType<Check<unknown, 'x' | number>>(andAll(mixed, validSteps));
+expectType<Check<unknown, 'x' | number>>(andAll(mixed, ...validSteps));
+expectType<Check<unknown, string>>(andAll(mixed, selected, isString));
+expectType<Check<unknown, string>>(
+  andAll(isString, oneOf(text, positive), nonempty)
+);
+
+// it: checks every successful value after resolving the nested call
+// @ts-expect-error The numeric branch can also succeed.
+andAll(mixed, oneOf(text, positive), nonempty);
+// @ts-expect-error The numeric branch can also succeed inside a tuple.
+andAll(mixed, [or(text, positive), nonempty] as const);
+// @ts-expect-error Boolean functions do not carry evidence.
+andAll(mixed, (_v: Domain): boolean => true);
+// @ts-expect-error The domains are disjoint in this order as well.
+or(numeric, nonempty);
+// @ts-expect-error No value is accepted by both branches.
+oneOf(nonempty, numeric);
+// @ts-expect-error No value is accepted by both branches.
+oneOf(numeric, nonempty);
+declare const noEvidence: unknown;
+// @ts-expect-error An actual unknown value cannot fill a deferred step.
+andAll(mixed, noEvidence, isString);
+// @ts-expect-error Boolean functions inside tuples do not carry evidence.
+andAll(mixed, [(_v: Domain): boolean => true] as const);
+// @ts-expect-error A number check cannot supply the input to a string check.
+andAll(numeric, nonempty);
+// @ts-expect-error An unresolved alternative must not hide an invalid concrete step.
+andAll<typeof mixed, [unknown] | [typeof nonempty]>(mixed, nonempty);
+// @ts-expect-error All nested calls must be checked once resolved.
+andAll(mixed, oneOf(text, positive), or(nonempty, isString));
